@@ -546,7 +546,7 @@ function HeroHoodie({ theme }: { theme: Theme }) {
         {/* Depth layers, back to front: outline word, solid word, hoodie. */}
         <div className="hero-back pointer-events-none absolute left-1/2 -ml-[50vw] w-[100vw] top-[-62%] md:top-[-58%] flex justify-center will-change-transform">
           <div className="hb-tilt will-change-transform">
-            <p ref={back} aria-hidden className="display outline-text whitespace-nowrap text-[46vw] md:text-[34vw] [-webkit-text-stroke:2px_rgba(241,228,200,.28)] select-none">
+            <p ref={back} aria-hidden className="display whitespace-nowrap text-[46vw] md:text-[34vw] select-none" style={{ color: "transparent", WebkitTextStroke: "2px rgba(241,228,200,.28)" }}>
               UNITEN
             </p>
           </div>

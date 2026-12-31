@@ -68,7 +68,7 @@ export default function OrderStatus() {
           <div className="flex justify-between font-semibold text-base"><span>Total</span><span>{rm(order.total_sen)}</span></div>
         </div>
         <div className="mt-5 pt-5 border-t border-black/5 text-sm">
-          <p className="font-medium text-ink">{order.delivery_method === "post" ? "Delivery by Pos" : "Collect from your agent"}</p>
+          <p className="font-medium text-ink">{order.delivery_method === "post" ? "Delivery by Pos" : "Collect from your agent (student UNITEN)"}</p>
           {order.delivery_method === "post" ? (
             <p className="mt-1 text-neutral-600">We'll post your parcel to the address below once the hoodies arrive.</p>
           ) : order.agent ? (

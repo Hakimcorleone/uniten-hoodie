@@ -65,8 +65,8 @@ export function confirmMail(o: { email: string; name: string; number: string; to
   return {
     to: o.email,
     subject: `Order ${o.number} confirmed`,
-    html: wrap(`Thanks, ${o.name.split(" ")[0]}!`, `<p>Your pre-order <b>${esc(o.number)}</b> is paid (${esc(o.total)}).</p><ul>${list}</ul>${ab.html}<p>${o.post ? "We'll email you when your parcel is posted." : "Delivery is free. Collect your hoodie from your agent once it arrives. We'll email you when it does."}</p><p><a href="${o.link}">View your order</a></p>`),
-    text: `Order ${o.number} is paid (${o.total}).\n${o.items.join("\n")}\n${ab.text}\nCollect from your agent once it arrives. View: ${o.link}`,
+    html: wrap(`Thanks, ${o.name.split(" ")[0]}!`, `<p>Your pre-order <b>${esc(o.number)}</b> is paid (${esc(o.total)}).</p><ul>${list}</ul>${ab.html}<p>${o.post ? "We'll email you when your parcel is posted." : "Delivery is free. Collect your hoodie from your agent (student UNITEN) once it arrives. We'll email you when it does."}</p><p><a href="${o.link}">View your order</a></p>`),
+    text: `Order ${o.number} is paid (${o.total}).\n${o.items.join("\n")}\n${ab.text}\nCollect from your agent (student UNITEN) once it arrives. View: ${o.link}`,
   };
 }
 

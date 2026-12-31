@@ -74,7 +74,7 @@ export default function Checkout() {
             <legend className="font-semibold text-lg mb-2">Delivery</legend>
             <div className="grid sm:grid-cols-2 gap-3">
               {([
-                ["agent", "Collect from agent", cfg.delivery_note || "Free. Collect from our agent.", "Free"],
+                ["agent", "Collect from agent (student UNITEN)", cfg.delivery_note || "Free. Collect from our agent.", "Free"],
                 ["post", "Pos to my address", "We post it to the address below.", `+${rm(cfg.postage_sen ?? 1000)}`],
               ] as const).map(([v, t, d, p]) => (
                 <button
@@ -127,7 +127,7 @@ export default function Checkout() {
           </div>
           <div className="mt-4 space-y-2 text-sm">
             <div className="flex justify-between"><span className="text-neutral-600">Subtotal</span><span>{rm(subtotal)}</span></div>
-            <div className="flex justify-between"><span className="text-neutral-600">Delivery</span><span>{delivery === "post" ? `Pos ${rm(shipping)}` : "Free (collect from agent)"}</span></div>
+            <div className="flex justify-between"><span className="text-neutral-600">Delivery</span><span>{delivery === "post" ? `Pos ${rm(shipping)}` : "Free (collect from agent, student UNITEN)"}</span></div>
             <div className="flex justify-between text-base font-semibold pt-2 border-t border-black/5"><span>Total</span><span>{rm(subtotal + shipping)}</span></div>
           </div>
           {cfg.preorder && (

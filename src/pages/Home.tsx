@@ -360,7 +360,7 @@ function BuyBlock({ product, pre }: { product: NonNullable<ReturnType<typeof use
           <p className="mt-5 text-neutral-700 max-w-md">{product.description}</p>
           {pre && <div className="mt-6 max-w-md"><PreorderBar p={pre} /></div>}
           <div className="mt-8 max-w-xl"><BundleBuilder product={product} /></div>
-          <p className="mt-5 text-xs text-neutral-500">Free delivery: collect from our agent. Pay with FPX online banking or card.</p>
+          <p className="mt-5 text-xs text-neutral-500">Free delivery: collect from our agent (student UNITEN). Pay with FPX online banking or card.</p>
         </div>
       </div>
     </section>

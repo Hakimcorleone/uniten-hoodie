@@ -90,7 +90,11 @@ export async function getSettings(db: D1Database) {
   };
 }
 
-export type Package = { id: string; name: string; pieces: number; price_sen: number };
+/** pieces is the exact count, or the minimum when flexible is true (then the price scales per piece). */
+export type Package = { id: string; name: string; pieces: number; price_sen: number; flexible?: boolean };
+
+export const MAX_PIECES = 50;
+export const packagePrice = (p: Package, n: number) => (p.flexible ? Math.round((p.price_sen * n) / p.pieces) : p.price_sen);
 
 function parsePackages(raw?: string): Package[] {
   try {
@@ -98,7 +102,7 @@ function parsePackages(raw?: string): Package[] {
     if (Array.isArray(a))
       return a
         .filter((p) => p && p.id && p.name && p.pieces > 0 && p.price_sen > 0)
-        .map((p) => ({ id: String(p.id), name: String(p.name), pieces: Math.floor(p.pieces), price_sen: Math.round(p.price_sen) }));
+        .map((p) => ({ id: String(p.id), name: String(p.name), pieces: Math.floor(p.pieces), price_sen: Math.round(p.price_sen), flexible: !!p.flexible }));
   } catch {}
   return [];
 }

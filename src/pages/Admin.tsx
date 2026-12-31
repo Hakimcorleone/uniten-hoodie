@@ -292,12 +292,15 @@ function Settings() {
       </div>
       <div className="pt-4 border-t border-black/10 space-y-3">
         <p className="font-semibold">Packages</p>
-        <p className="text-xs text-neutral-500">The package price is what buyers pay. Pieces count toward the pre-order target and affiliate commission.</p>
+        <p className="text-xs text-neutral-500">The package price is what buyers pay. Tick "or more" to let buyers add extra pieces at the same price per piece. Pieces count toward the pre-order target and affiliate commission.</p>
         {(s.packages || []).map((pk: any, i: number) => (
-          <div key={i} className="grid grid-cols-[1fr_70px_100px_auto] gap-2 items-end">
+          <div key={i} className="grid grid-cols-[1fr_70px_100px_auto_auto] gap-2 items-end">
             <div><label className="label">Name</label><input className="field" value={pk.name} onChange={(e) => setS({ ...s, packages: s.packages.map((x: any, k: number) => (k === i ? { ...x, name: e.target.value } : x)) })} /></div>
             <div><label className="label">Pieces</label><input className="field" type="number" min={1} value={pk.pieces} onChange={(e) => setS({ ...s, packages: s.packages.map((x: any, k: number) => (k === i ? { ...x, pieces: Number(e.target.value) } : x)) })} /></div>
             <div><label className="label">Price (RM)</label><input className="field" type="number" step="0.01" value={pk.price_sen / 100} onChange={(e) => setS({ ...s, packages: s.packages.map((x: any, k: number) => (k === i ? { ...x, price_sen: Math.round(Number(e.target.value) * 100) } : x)) })} /></div>
+            <label className="text-xs pb-3 flex items-center gap-1" title="Buyers can take this many pieces or more, at the same price per piece">
+              <input type="checkbox" checked={!!pk.flexible} onChange={(e) => setS({ ...s, packages: s.packages.map((x: any, k: number) => (k === i ? { ...x, flexible: e.target.checked } : x)) })} /> or more
+            </label>
             <button className="text-xs underline text-burgundy pb-3" onClick={() => setS({ ...s, packages: s.packages.filter((_: any, k: number) => k !== i) })}>Remove</button>
           </div>
         ))}

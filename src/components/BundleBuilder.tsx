@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
-import { Check } from "lucide-react";
+import { Check, Minus, Plus } from "lucide-react";
 import type { Product } from "../lib/api";
 import type { Pack } from "../lib/store";
+import { packPrice } from "../lib/store";
 import { useStore } from "../lib/store";
 import { useConfig } from "../lib/useConfig";
 import { rm, rm2 } from "../lib/format";
@@ -13,6 +14,9 @@ export default function BundleBuilder({ product }: { product: Product }) {
   const packs: Pack[] = cfg?.packages?.length ? cfg.packages : [{ id: "single", name: "Solo", pieces: 1, price_sen: product.price_sen }];
   const [packId, setPackId] = useState(packs[0].id);
   const pack = packs.find((p) => p.id === packId) || packs[0];
+  const [count, setCount] = useState(pack.pieces);
+  const n = pack.flexible ? Math.max(pack.pieces, count) : pack.pieces;
+  const total = packPrice(pack, n);
   const colourOpts = product.colours?.length
     ? product.colours
     : [{ name: product.colour_name || "Default", hex: product.colour_hex || "#591522", image: product.images[0] }];
@@ -23,11 +27,12 @@ export default function BundleBuilder({ product }: { product: Product }) {
   const closed = !!cfg?.preorder?.closed;
   const normal = product.compare_at_sen;
 
+  useEffect(() => setCount(pack.pieces), [pack.id]);
   useEffect(() => {
-    setSizes((s) => Array.from({ length: pack.pieces }, (_, i) => s[i] || ""));
-    setColours((c) => Array.from({ length: pack.pieces }, (_, i) => c[i] || c[0] || colourOpts[0].name));
+    setSizes((s) => Array.from({ length: n }, (_, i) => s[i] || ""));
+    setColours((c) => Array.from({ length: n }, (_, i) => c[i] || c[0] || colourOpts[0].name));
     setMissing(false);
-  }, [pack.pieces]);
+  }, [n]);
 
   return (
     <div>
@@ -46,8 +51,8 @@ export default function BundleBuilder({ product }: { product: Product }) {
               }`}
             >
               <p className="text-xs font-semibold uppercase tracking-widest opacity-70">{p.name}</p>
-              <p className="display text-2xl md:text-3xl mt-1">{p.pieces} pc{p.pieces > 1 ? "s" : ""}</p>
-              <p className="mt-2 font-bold">{rm(p.price_sen)}</p>
+              <p className="display text-2xl md:text-3xl mt-1">{p.pieces}{p.flexible ? "+" : ""} pc{p.pieces > 1 ? "s" : ""}</p>
+              <p className="mt-2 font-bold">{p.flexible ? `from ${rm(p.price_sen)}` : rm(p.price_sen)}</p>
               <p className={`text-[11px] ${on ? "text-ivory/70" : "text-neutral-500"}`}>{rm2(per)}/pc</p>
               {save > 0 && (
                 <p className={`text-[11px] font-semibold mt-1 ${on ? "text-ivory" : "text-burgundy"}`}>Save {rm(save)}</p>
@@ -57,15 +62,29 @@ export default function BundleBuilder({ product }: { product: Product }) {
         })}
       </div>
 
+      {pack.flexible && (
+        <div className="mt-5 flex items-center justify-between rounded-2xl bg-white border border-black/10 p-3">
+          <div>
+            <p className="text-sm font-semibold">How many pieces?</p>
+            <p className="text-xs text-neutral-500">{pack.pieces} or more at {rm2(pack.price_sen / pack.pieces)} each</p>
+          </div>
+          <div className="flex items-center border border-black/15 rounded-full">
+            <button className="p-2.5 disabled:opacity-30" disabled={n <= pack.pieces} onClick={() => setCount(n - 1)} aria-label="Fewer pieces"><Minus size={16} /></button>
+            <span className="w-8 text-center font-bold tabular-nums">{n}</span>
+            <button className="p-2.5 disabled:opacity-30" disabled={n >= 50} onClick={() => setCount(n + 1)} aria-label="More pieces"><Plus size={16} /></button>
+          </div>
+        </div>
+      )}
+
       <div className="mt-6 flex items-center justify-between mb-3">
-        <p className="text-sm font-semibold">{pack.pieces > 1 ? "Pick colour and size for each piece" : "Colour and size"}</p>
+        <p className="text-sm font-semibold">{n > 1 ? "Pick colour and size for each piece" : "Colour and size"}</p>
         <p className="text-xs text-neutral-500">Relaxed fit. Size down for a closer fit.</p>
       </div>
       <div className="space-y-3">
         {sizes.map((val, i) => (
-          <div key={i} className={pack.pieces > 1 ? "rounded-2xl border border-black/10 bg-white/60 p-3" : ""}>
+          <div key={i} className={n > 1 ? "rounded-2xl border border-black/10 bg-white/60 p-3" : ""}>
             <div className="flex items-center gap-3 mb-2">
-              {pack.pieces > 1 && <span className="text-xs font-semibold text-neutral-500">Piece {i + 1}</span>}
+              {n > 1 && <span className="text-xs font-semibold text-neutral-500">Piece {i + 1}</span>}
               <div className="flex items-center gap-2">
                 {colourOpts.map((c) => {
                   const on = colours[i] === c.name;
@@ -114,7 +133,7 @@ export default function BundleBuilder({ product }: { product: Product }) {
           setTimeout(() => setAdded(false), 1800);
         }}
       >
-        {closed ? "Pre-order closed" : added ? <><Check size={16} /> Added to bag</> : `${cfg?.preorder ? "Pre-order" : "Add to bag"} ${pack.name} · ${rm(pack.price_sen)}`}
+        {closed ? "Pre-order closed" : added ? <><Check size={16} /> Added to bag</> : `${cfg?.preorder ? "Pre-order" : "Add to bag"} ${pack.name}${pack.flexible ? ` (${n} pcs)` : ""} · ${rm(total)}`}
       </button>
     </div>
   );

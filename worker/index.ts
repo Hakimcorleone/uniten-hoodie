@@ -15,6 +15,8 @@ import {
   safeEqual,
   sha256,
   unitsSold,
+  packagePrice,
+  MAX_PIECES,
 } from "./lib";
 import { createPurchase, checkPurchase } from "./chip";
 
@@ -233,8 +235,9 @@ app.post("/orders", async (c) => {
     const pack = i.packageId ? packs.get(i.packageId) : undefined;
     if (i.packageId && !pack) return err(c, 400, "That package is no longer available. Please add it again.");
     const sizes = i.sizes?.length ? i.sizes : [i.size as string];
-    const pieces = pack?.pieces ?? 1;
-    if (sizes.length !== pieces) return err(c, 400, "Please pick a size for every piece.");
+    const pieces = pack?.flexible ? sizes.length : (pack?.pieces ?? 1);
+    if (pack?.flexible ? sizes.length < pack.pieces || sizes.length > MAX_PIECES : sizes.length !== pieces)
+      return err(c, 400, "Please pick a size for every piece.");
     const allowed: string[] = JSON.parse(p.sizes);
     for (const sz of sizes) if (!allowed.includes(sz)) return err(c, 400, `Size ${sz} is not available.`);
     const colourList: string[] = (JSON.parse(p.colours || "[]") as { name: string }[]).map((x) => x.name);
@@ -245,11 +248,11 @@ app.post("/orders", async (c) => {
     const qty = Math.min(10, Math.max(1, Math.floor(i.qty)));
     lines.push({
       product_id: p.id,
-      name: pack && pack.pieces > 1 ? `${p.name} · ${pack.name} (${pack.pieces} pcs)` : p.name,
+      name: pack && pieces > 1 ? `${p.name} · ${pack.name} (${pieces} pcs)` : p.name,
       size: label,
       qty,
       pieces,
-      price_sen: pack ? pack.price_sen : p.price_sen,
+      price_sen: pack ? packagePrice(pack, pieces) : p.price_sen,
     });
   }
   const s = await getSettings(c.env.DB);
@@ -700,7 +703,7 @@ admin.patch("/settings", async (c) => {
     c.env.DB.prepare("INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").bind(k, v);
   const packStmts: D1PreparedStatement[] = [];
   if (Array.isArray(b.packages)) {
-    const clean = (b.packages as unknown as { id?: string; name?: string; pieces?: number; price_sen?: number }[])
+    const clean = (b.packages as unknown as { id?: string; name?: string; pieces?: number; price_sen?: number; flexible?: boolean }[])
       .filter((p) => p && p.name && Number(p.pieces) > 0 && Number(p.price_sen) > 0)
       .slice(0, 6)
       .map((p, i) => ({
@@ -708,6 +711,7 @@ admin.patch("/settings", async (c) => {
         name: String(p.name).slice(0, 30),
         pieces: Math.min(20, Math.floor(Number(p.pieces))),
         price_sen: Math.round(Number(p.price_sen)),
+        flexible: !!p.flexible,
       }));
     if (clean.length) packStmts.push(upsert("packages", JSON.stringify(clean)));
   }

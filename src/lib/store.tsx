@@ -1,7 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { api, type Product } from "./api";
 
-export type Pack = { id: string; name: string; pieces: number; price_sen: number };
+export type Pack = { id: string; name: string; pieces: number; price_sen: number; flexible?: boolean };
+export const packPrice = (p: Pack, n: number) => (p.flexible ? Math.round((p.price_sen * n) / p.pieces) : p.price_sen);
 export type CartLine = {
   key: string;
   productId: string;
@@ -81,11 +82,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           image: img,
           packageId: pack?.id,
           packageName: pack?.name,
-          pieces: pack?.pieces ?? 1,
+          pieces: sizes.length,
           sizes,
           colours,
           qty,
-          price_sen: pack?.price_sen ?? p.price_sen,
+          price_sen: pack ? packPrice(pack, sizes.length) : p.price_sen,
         },
       ];
     });

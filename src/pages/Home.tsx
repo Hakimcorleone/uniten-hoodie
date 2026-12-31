@@ -232,9 +232,9 @@ export default function Home() {
           <div className="relative h-48 md:h-72">
             {DETAILS.map((p, i) => (
               <div key={p.n} className={`zoom-cap-${i} absolute inset-0 ${i ? "opacity-0" : ""}`}>
-                <p className="display text-7xl md:text-9xl text-ivory/15">{p.n}</p>
-                <h3 className="display text-4xl md:text-6xl -mt-6 md:-mt-10">{p.t}</h3>
-                <p className="mt-4 max-w-md text-ivory/70">{p.d}</p>
+                <p className="text-xs uppercase tracking-[0.3em] text-ivory/50">{p.n === "00" ? "Overview" : `Detail ${p.n} / 0${DETAILS.length - 1}`}</p>
+                <h3 className="display text-5xl md:text-7xl mt-3">{p.t}</h3>
+                <p className="mt-4 max-w-md text-ivory/70 leading-relaxed">{p.d}</p>
               </div>
             ))}
           </div>
@@ -250,6 +250,9 @@ export default function Home() {
                 <h3 className="display text-[19vw] md:text-[10vw] whitespace-pre-line">{p.t}</h3>
                 <p className="text-lg md:text-2xl font-medium opacity-80">{p.d}</p>
               </div>
+              {p.fg === "text-ivory" && (
+                <div className="absolute inset-0 pointer-events-none" style={{ background: "radial-gradient(55% 45% at 65% 68%, rgba(255,255,255,.14), transparent 70%)" }} />
+              )}
               <img
                 src={IMG[p.img]}
                 alt=""
@@ -260,7 +263,7 @@ export default function Home() {
           ))}
           <div className="h-panel relative h-full w-[100vw] md:w-[60vw] shrink-0 bg-paper text-burgundy-900 flex flex-col justify-center p-8 md:p-16">
             <p className="text-xs uppercase tracking-[0.3em] text-burgundy/70">Ready when you are</p>
-            <h3 className="display text-[18vw] md:text-[8vw] mt-4">Yours from<br />{product ? rm(product.price_sen) : "RM89"}.</h3>
+            <h3 className="display text-[15vw] md:text-[8vw] mt-4">Yours from<br />{rm(product?.price_sen ?? 9700)}.</h3>
             <Link to="/product/uniten-varsity-hoodie" className="btn btn-dark mt-8 self-start">
               Get yours <ArrowRight size={16} />
             </Link>
@@ -272,10 +275,10 @@ export default function Home() {
       <section className="bg-paper py-24 md:py-36">
         <div className="mx-auto max-w-7xl px-5 md:px-8">
           <p className="reveal text-xs uppercase tracking-[0.3em] text-burgundy/70">By the numbers</p>
-          <h2 className="reveal display text-5xl md:text-8xl text-burgundy-900 mt-3 max-w-4xl">Made heavy. Made to last.</h2>
+          <h2 className="reveal display text-5xl md:text-8xl text-burgundy-900 mt-3 max-w-4xl">Made heavy.<br />Made to last.</h2>
           <div className="mt-14 grid grid-cols-2 lg:grid-cols-4 gap-4">
             {[
-              { v: 300, u: "GSM", l: "Cotton/poly fleece, 300 GSM" },
+              { v: 300, u: "GSM", l: "Heavy cotton/poly fleece" },
               { v: 30, u: "cm", l: "Ivory arch across the chest" },
               { v: 5, u: "sizes", l: "S to XXL, relaxed unisex fit" },
               { v: 0, u: "print", l: "On the back. Clean and plain." },
@@ -285,7 +288,7 @@ export default function Home() {
                   <span className="count" data-to={s.v}>{s.v}</span>
                   <span className="text-2xl md:text-3xl ml-1 text-burgundy/60">{s.u}</span>
                 </p>
-                <p className="mt-4 text-sm text-neutral-600">{s.l}</p>
+                <p className="mt-4 text-sm leading-snug text-neutral-600">{s.l}</p>
               </div>
             ))}
           </div>
@@ -314,8 +317,8 @@ export default function Home() {
               ["02", "Share your link", "Post it on IG, TikTok, WhatsApp or your club group."],
               ["03", "Get paid", "Earn on every paid order made through your link."],
             ].map(([n, t, d]) => (
-              <li key={n} className="reveal flex gap-5 items-start rounded-2xl bg-burgundy-900/50 border border-ivory/10 p-6">
-                <span className="display text-4xl text-ivory/30">{n}</span>
+              <li key={n} className="reveal flex gap-4 items-center rounded-2xl bg-burgundy-900/50 border border-ivory/10 p-6">
+                <span className="display text-4xl leading-none text-ivory/30 w-12 shrink-0 tabular-nums">{n}</span>
                 <div>
                   <p className="font-semibold text-lg">{t}</p>
                   <p className="text-ivory/70 text-sm mt-1">{d}</p>
@@ -525,7 +528,7 @@ function HeroHoodie({ theme }: { theme: Theme }) {
   return (
     <div
       ref={zone}
-      className="absolute inset-0 flex items-end justify-center pb-[14vh] md:pb-[6vh] touch-pan-y select-none cursor-grab active:cursor-grabbing"
+      className="absolute inset-0 flex items-end justify-center pb-[29svh] md:pb-[6vh] touch-pan-y select-none cursor-grab active:cursor-grabbing"
       onPointerDown={onDown}
       onPointerMove={onMove}
       onPointerUp={onUp}
@@ -537,7 +540,7 @@ function HeroHoodie({ theme }: { theme: Theme }) {
         }
       }}
     >
-      <div className="relative w-[82vw] max-w-[600px]">
+      <div className="relative w-[74vw] max-w-[600px]">
         {/* Depth: the word sits behind the hoodie. */}
         <div className="hero-word pointer-events-none absolute left-1/2 -ml-[50vw] w-[100vw] top-[-6%] md:top-[-9%] flex justify-center will-change-transform">
           <div className="hw-tilt will-change-transform">
@@ -548,7 +551,7 @@ function HeroHoodie({ theme }: { theme: Theme }) {
                 return (
                   <span
                     key={i}
-                    className="inline-block overflow-hidden align-top"
+                    className="inline-block overflow-hidden align-top mx-[0.015em]"
                     style={{ transform: `translateY(${(k * k * 0.017).toFixed(3)}em) rotate(${(k * 2.1).toFixed(2)}deg)`, transformOrigin: "50% 100%" }}
                   >
                     <span className="hero-char inline-block">{c}</span>

@@ -31,14 +31,14 @@ export default function ProductPage() {
       <div className="grid lg:grid-cols-[1.3fr_1fr] gap-10 lg:gap-16">
         <div className="lg:sticky lg:top-24 self-start">
           <ZoomImage src={product.images[img]} alt={product.name} />
-          <div className="mt-4 grid grid-cols-4 gap-3">
+          <div className="mt-4 grid grid-cols-3 sm:grid-cols-6 gap-3">
             {product.images.map((s, i) => (
               <button
                 key={s}
                 onClick={() => setImg(i)}
                 className={`aspect-square rounded-2xl bg-[#ece4d6] overflow-hidden border-2 transition ${i === img ? "border-burgundy" : "border-transparent hover:border-black/20"}`}
               >
-                <img src={s} alt="" className="w-full h-full object-contain p-2" />
+                <img src={s} alt="" className={`w-full h-full ${s.endsWith(".jpg") ? "object-cover" : "object-contain p-2"}`} />
               </button>
             ))}
           </div>
@@ -58,10 +58,10 @@ export default function ProductPage() {
 
           <div className="mt-8"><BundleBuilder product={product} onColour={(name) => { const im = product.colours?.find((c) => c.name === name)?.image; const k = im ? product.images.indexOf(im) : -1; if (k >= 0) setImg(k); }} /></div>
 
-          <div className="mt-8 grid grid-cols-3 gap-3 text-xs text-neutral-600">
-            <div className="card p-4 flex flex-col gap-2"><Truck size={18} className="text-burgundy" />Free delivery, collect from agent (student UNITEN)</div>
-            <div className="card p-4 flex flex-col gap-2"><ShieldCheck size={18} className="text-burgundy" />Secure FPX and card</div>
-            <div className="card p-4 flex flex-col gap-2"><RotateCcw size={18} className="text-burgundy" />Size exchange help</div>
+          <div className="mt-8 grid grid-cols-3 gap-3 text-xs leading-snug text-neutral-600">
+            <div className="card p-4 flex flex-col gap-2"><Truck size={18} className="text-burgundy" /><span><b className="block text-ink font-semibold">Free delivery</b>Collect from agent (student UNITEN)</span></div>
+            <div className="card p-4 flex flex-col gap-2"><ShieldCheck size={18} className="text-burgundy" /><span><b className="block text-ink font-semibold">Secure payment</b>FPX online banking or card</span></div>
+            <div className="card p-4 flex flex-col gap-2"><RotateCcw size={18} className="text-burgundy" /><span><b className="block text-ink font-semibold">Right size</b>We help you exchange sizes</span></div>
           </div>
 
           <div className="mt-8 border-t border-black/10">

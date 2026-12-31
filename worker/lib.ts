@@ -1,12 +1,11 @@
 export interface Env {
   DB: D1Database;
   ASSETS: Fetcher;
-  /** "demo" (default) or "toyyibpay" */
+  /** "demo" (default) or "chip" */
   PAYMENT_MODE?: string;
-  /** https://dev.toyyibpay.com for sandbox, https://toyyibpay.com for live */
-  TOYYIBPAY_BASE_URL?: string;
-  TOYYIBPAY_SECRET_KEY?: string;
-  TOYYIBPAY_CATEGORY_CODE?: string;
+  /** CHIP Collect secret key. A test key means test payments, a live key means real money. */
+  CHIP_SECRET_KEY?: string;
+  CHIP_BRAND_ID?: string;
   /** Public site URL used for payment return/callback links. Falls back to request origin. */
   APP_URL?: string;
   /** Comma separated emails that get admin access when they register or log in. */
@@ -103,8 +102,8 @@ export function affiliateCode(name: string) {
   return base + [...b].map((x) => alphabet[x % alphabet.length]).join("");
 }
 
-export function paymentMode(env: Env): "demo" | "toyyibpay" {
-  if (env.PAYMENT_MODE === "toyyibpay" && env.TOYYIBPAY_SECRET_KEY && env.TOYYIBPAY_CATEGORY_CODE) return "toyyibpay";
+export function paymentMode(env: Env): "demo" | "chip" {
+  if (env.PAYMENT_MODE === "chip" && env.CHIP_SECRET_KEY && env.CHIP_BRAND_ID) return "chip";
   return "demo";
 }
 

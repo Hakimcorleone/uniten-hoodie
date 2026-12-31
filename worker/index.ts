@@ -15,7 +15,7 @@ import {
   safeEqual,
   sha256,
 } from "./lib";
-import { createBill, verifyBillPaid } from "./toyyibpay";
+import { createPurchase, checkPurchase } from "./chip";
 
 type Vars = { user: User | null };
 type C = Context<{ Bindings: Env; Variables: Vars }>;
@@ -273,11 +273,12 @@ app.post("/orders", async (c) => {
   await c.env.DB.batch(stmts);
 
   const base = appUrl(c);
-  if (mode === "toyyibpay") {
+  if (mode === "chip") {
     try {
-      const bill = await createBill(c.env, order, base);
-      await c.env.DB.prepare("UPDATE orders SET bill_code = ? WHERE id = ?").bind(bill.billCode, order.id).run();
-      return c.json({ orderId: order.id, token: order.token, redirectUrl: bill.url });
+      const p = await createPurchase(c.env, order, lines, shipping, base);
+      // bill_code holds the CHIP purchase id.
+      await c.env.DB.prepare("UPDATE orders SET bill_code = ? WHERE id = ?").bind(p.purchaseId, order.id).run();
+      return c.json({ orderId: order.id, token: order.token, redirectUrl: p.url });
     } catch (e) {
       console.error(e);
       await c.env.DB.prepare("UPDATE orders SET status='failed' WHERE id = ?").bind(order.id).run();
@@ -323,30 +324,32 @@ app.post("/payments/demo/:id/complete", async (c) => {
   return c.json({ ok: true });
 });
 
-async function settleToyyib(c: C, orderId: string) {
-  const o = await c.env.DB.prepare("SELECT id, bill_code, total_sen, status, token FROM orders WHERE id = ?")
-    .bind(orderId)
-    .first<{ id: string; bill_code: string | null; total_sen: number; status: string; token: string }>();
-  if (!o || !o.bill_code) return null;
+async function settleChip(c: C, where: { orderId?: string; purchaseId?: string }) {
+  const o = where.orderId
+    ? await c.env.DB.prepare("SELECT id, number, bill_code, total_sen, status, token FROM orders WHERE id = ?").bind(where.orderId)
+        .first<{ id: string; number: string; bill_code: string | null; total_sen: number; status: string; token: string }>()
+    : await c.env.DB.prepare("SELECT id, number, bill_code, total_sen, status, token FROM orders WHERE bill_code = ?").bind(where.purchaseId)
+        .first<{ id: string; number: string; bill_code: string | null; total_sen: number; status: string; token: string }>();
+  if (!o || !o.bill_code || paymentMode(c.env) !== "chip") return o;
   if (o.status === "pending" || o.status === "failed") {
-    const ref = await verifyBillPaid(c.env, o.bill_code, o.id, o.total_sen);
-    if (ref) await markOrderPaid(c.env.DB, o.id, ref);
+    const r = await checkPurchase(c.env, o.bill_code, o.number, o.total_sen);
+    if (r.state === "paid") await markOrderPaid(c.env.DB, o.id, r.ref);
+    else if (r.state === "failed")
+      await c.env.DB.prepare("UPDATE orders SET status='failed' WHERE id=? AND status='pending'").bind(o.id).run();
   }
   return o;
 }
 
-// ToyyibPay posts here server-to-server. We re-check with ToyyibPay before trusting it.
-app.post("/payments/toyyibpay/callback", async (c) => {
-  const form = await c.req.parseBody();
-  const orderId = String(form.order_id || form.billExternalReferenceNo || "");
-  if (orderId) await settleToyyib(c, orderId);
+// CHIP posts the purchase here server-to-server. We re-check with CHIP before trusting it.
+app.post("/payments/chip/callback", async (c) => {
+  const body = await c.req.json<{ id?: string }>().catch(() => ({}) as { id?: string });
+  if (body.id) await settleChip(c, { purchaseId: String(body.id) });
   return c.text("OK");
 });
 
-// The buyer's browser comes back here after paying.
-app.get("/payments/toyyibpay/return", async (c) => {
-  const orderId = c.req.query("order_id") || "";
-  const o = await settleToyyib(c, orderId);
+// The buyer's browser comes back here after paying (or failing).
+app.get("/payments/chip/return", async (c) => {
+  const o = await settleChip(c, { orderId: c.req.query("order_id") || "" });
   if (!o) return c.redirect("/");
   return c.redirect(`/order/${o.id}?token=${o.token}`);
 });

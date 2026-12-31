@@ -52,7 +52,7 @@ export default function DemoPay() {
           <button disabled={busy} onClick={() => finish("fail")} className="mt-2 w-full rounded-lg border border-neutral-300 py-3 text-sm">
             Simulate failed payment
           </button>
-          <p className="mt-4 text-xs text-neutral-500 text-center">This page is replaced by ToyyibPay when real payments are switched on.</p>
+          <p className="mt-4 text-xs text-neutral-500 text-center">This page is replaced by CHIP when real payments are switched on.</p>
         </div>
       </div>
     </div>

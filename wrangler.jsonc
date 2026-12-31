@@ -13,16 +13,13 @@
     {
       "binding": "DB",
       "database_name": "uniten-hoodie",
-      // Replace with the real id from `wrangler d1 create uniten-hoodie` before deploying.
       "database_id": "4ac385d9-f051-45d8-b863-d1c08849f4f4",
       "migrations_dir": "migrations"
     }
   ],
   "vars": {
-    // "demo" uses a fake payment page. Set to "toyyibpay" and add the secrets below to take real payments.
-    "PAYMENT_MODE": "demo",
-    // Sandbox. Change to https://toyyibpay.com only when going live.
-    "TOYYIBPAY_BASE_URL": "https://dev.toyyibpay.com"
+    // "demo" uses a fake payment page. Set to "chip" and add the CHIP secrets below to use CHIP.
+    "PAYMENT_MODE": "demo"
   }
-  // Secrets (set with `wrangler secret put`): TOYYIBPAY_SECRET_KEY, TOYYIBPAY_CATEGORY_CODE, ADMIN_EMAILS, APP_URL
+  // Secrets (set with `wrangler secret put`): CHIP_SECRET_KEY, CHIP_BRAND_ID, ADMIN_EMAILS, APP_URL
 }

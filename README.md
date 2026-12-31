@@ -4,7 +4,7 @@ Online shop for the UNITEN Varsity Hoodie, with an affiliate program and FPX/car
 
 - **Frontend:** React + Vite + Tailwind, scroll animations with GSAP ScrollTrigger and Lenis.
 - **Backend:** Cloudflare Worker (Hono) at `/api/*`, data in Cloudflare D1.
-- **Payment:** ToyyibPay (FPX + card). Starts in **demo mode** with a fake payment page. No real money moves until you switch it on.
+- **Payment:** CHIP (FPX, cards, e-wallets). Starts in **demo mode** with a fake payment page. No real money moves until you switch it on.
 
 ## Pages
 
@@ -50,12 +50,12 @@ npx wrangler secret put ADMIN_EMAILS         # your email, gets admin access
 npm run deploy
 ```
 
-## Switch on real payments (do this only when ready)
+## Switch on CHIP payments (do this only when ready)
 
-1. Make a ToyyibPay account, create a Category, copy your **User Secret Key** and **Category Code**.
-   Test first on the sandbox (`https://dev.toyyibpay.com`).
-2. `npx wrangler secret put TOYYIBPAY_SECRET_KEY` and `npx wrangler secret put TOYYIBPAY_CATEGORY_CODE`
-3. In `wrangler.jsonc` set `PAYMENT_MODE` to `toyyibpay`. Keep `TOYYIBPAY_BASE_URL` on the sandbox to test.
-4. When tests pass, change `TOYYIBPAY_BASE_URL` to `https://toyyibpay.com` with your live keys and deploy.
+1. Register a CHIP merchant account and wait for approval.
+2. In the CHIP merchant portal, copy your **test** Secret Key and Brand ID first.
+3. `npx wrangler secret put CHIP_SECRET_KEY` and `npx wrangler secret put CHIP_BRAND_ID`
+4. In `wrangler.jsonc` set `PAYMENT_MODE` to `chip` and deploy. Test a purchase on CHIP's test checkout.
+5. When tests pass, replace the secret key with your **live** key. From then on, real money moves.
 
-Payment is confirmed by asking ToyyibPay directly (`getBillTransactions`), so a fake callback can't mark an order paid.
+Payment is confirmed by asking CHIP directly (`GET /purchases/{id}/`), so a fake callback can't mark an order paid.

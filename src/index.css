@@ -24,8 +24,8 @@ html[data-theme="navy"] {
   --hero-glow: #2c4775;
 }
 html.theme-anim, html.theme-anim *:not(.xfade), html.theme-anim *::before, html.theme-anim *::after {
-  transition-property: background-color, color, border-color, fill, stroke, box-shadow, -webkit-text-stroke-color !important;
-  transition-duration: .8s !important;
+  transition-property: background-color, color, border-color !important;
+  transition-duration: .6s !important;
   transition-timing-function: cubic-bezier(.4,0,.2,1) !important;
 }
 
@@ -75,3 +75,10 @@ html.lenis, html.lenis body { height: auto; }
 
 /* Crossfade between colour photos */
 .xfade { transition: opacity .8s cubic-bezier(.4,0,.2,1), transform .8s cubic-bezier(.4,0,.2,1), filter .8s; }
+
+/* Phones: blend modes and backdrop blur repaint on every scroll frame. Use cheap versions. */
+@media (pointer: coarse) {
+  .grain::after { mix-blend-mode: normal; opacity: .035; }
+  .backdrop-blur, .backdrop-blur-md, .backdrop-blur-sm { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+  header .bg-paper\/85 { background-color: color-mix(in srgb, var(--color-paper) 96%, transparent); }
+}

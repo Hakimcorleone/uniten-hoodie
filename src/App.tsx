@@ -20,6 +20,8 @@ import Admin from "./pages/Admin";
 import { api } from "./lib/api";
 
 gsap.registerPlugin(ScrollTrigger);
+// Phones resize the window when the address bar hides. Don't re-measure for that, it makes pinned sections jump.
+ScrollTrigger.config({ ignoreMobileResize: true });
 
 function useSmoothScroll() {
   useEffect(() => {

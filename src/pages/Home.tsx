@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import { Link } from "react-router";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
@@ -48,7 +48,7 @@ export default function Home() {
         .from(".hero-meta > *", { y: 24, opacity: 0, duration: 1, stagger: 0.08 }, 0.7);
 
       // ---- Hero scroll
-      gsap.timeline({ scrollTrigger: { trigger: ".hero", start: "top top", end: "bottom top", scrub: true } })
+      gsap.timeline({ scrollTrigger: { trigger: ".hero", start: "top top", end: "bottom top", scrub: 0.5 } })
         .to(".hero-word", { yPercent: -35, scale: 1.08, ease: "none" }, 0)
         .to(".hero-img", { yPercent: 18, scale: 0.86, rotate: -4, ease: "none" }, 0)
         .to(".hero-meta", { opacity: 0, y: -40, ease: "none" }, 0);
@@ -57,12 +57,12 @@ export default function Home() {
       gsap.to(".mq-track", {
         xPercent: -25,
         ease: "none",
-        scrollTrigger: { trigger: ".mq", start: "top bottom", end: "bottom top", scrub: true },
+        scrollTrigger: { trigger: ".mq", start: "top bottom", end: "bottom top", scrub: 0.5 },
       });
 
       // ---- 360 turn
       const turn = gsap.timeline({
-        scrollTrigger: { trigger: ".turn", start: "top top", end: "+=220%", scrub: 0.8, pin: true },
+        scrollTrigger: { trigger: ".turn", start: "top top", end: "+=220%", scrub: 0.8, pin: true, anticipatePin: 1 },
       });
       turn
         .fromTo(".flipper", { rotateY: -18 }, { rotateY: 198, ease: "power1.inOut", duration: 1 }, 0)
@@ -75,7 +75,7 @@ export default function Home() {
 
       // ---- Detail zoom
       const z = gsap.timeline({
-        scrollTrigger: { trigger: ".zoom", start: "top top", end: `+=${DETAILS.length * 90}%`, scrub: 0.8, pin: true },
+        scrollTrigger: { trigger: ".zoom", start: "top top", end: `+=${DETAILS.length * 90}%`, scrub: 0.8, pin: true, anticipatePin: 1 },
       });
       DETAILS.forEach((p, i) => {
         if (i === 0) return;
@@ -98,7 +98,7 @@ export default function Home() {
         const h = gsap.to(track, {
           x: () => -dist(),
           ease: "none",
-          scrollTrigger: { trigger: ".h-wrap", start: "top top", end: () => "+=" + dist(), scrub: 0.6, pin: true, invalidateOnRefresh: true },
+          scrollTrigger: { trigger: ".h-wrap", start: "top top", end: () => "+=" + dist(), scrub: 0.6, pin: true, anticipatePin: 1, invalidateOnRefresh: true },
         });
         gsap.utils.toArray<HTMLElement>(".h-img").forEach((el) => {
           gsap.fromTo(
@@ -145,9 +145,10 @@ export default function Home() {
   return (
     <div ref={root} className="overflow-x-clip">
       {/* HERO */}
-      <section className="hero relative h-[100svh] min-h-[620px] bg-burgundy-900 text-ivory overflow-hidden grain">
-        <div className="absolute inset-0 bg-[radial-gradient(60%_50%_at_50%_55%,var(--hero-glow)_0%,transparent_70%)]" />
-        <h1 className="hero-word display absolute inset-x-0 top-[13vh] md:top-[9vh] text-center text-[27vw] md:text-[23vw] text-ivory/95 select-none">
+      <section className="hero relative h-[100svh] min-h-[620px] text-ivory overflow-hidden grain">
+        <div className="absolute inset-0" style={{ background: HERO_BG.burgundy }} />
+        <div className="hero-bg-navy absolute inset-0 will-change-[opacity] transition-opacity duration-700 ease-out" style={{ background: HERO_BG.navy, opacity: theme === "navy" ? 1 : 0 }} />
+        <h1 className="hero-word will-change-transform display absolute inset-x-0 top-[13vh] md:top-[9vh] text-center text-[27vw] md:text-[23vw] text-ivory/95 select-none">
           {"UNITEN".split("").map((c, i) => (
             <span key={i} className="inline-block overflow-hidden align-top">
               <span className="hero-char inline-block">{c}</span>
@@ -208,7 +209,7 @@ export default function Home() {
             </div>
           </div>
           <div className="order-1 md:order-2 relative h-[56vh] md:h-[78vh] [perspective:1800px] flex items-end justify-center pt-20">
-            <div className="flipper relative w-[78vw] max-w-[560px] aspect-square [transform-style:preserve-3d]">
+            <div className="flipper will-change-transform relative w-[78vw] max-w-[560px] aspect-square [transform-style:preserve-3d]">
               <img src={IMG.front} alt="Front of hoodie" className="absolute inset-0 w-full h-full object-contain [backface-visibility:hidden]" />
               <img
                 src={IMG.back}
@@ -260,7 +261,7 @@ export default function Home() {
                 src={IMG[p.img]}
                 alt=""
                 data-rot={p.rot}
-                className="h-img absolute right-[-12%] md:right-[4%] bottom-[8%] w-[85vw] md:w-[44vw] max-w-[640px] drop-shadow-[0_40px_60px_rgba(0,0,0,.35)]"
+                className="h-img will-change-transform absolute right-[-12%] md:right-[4%] bottom-[8%] w-[85vw] md:w-[44vw] max-w-[640px] drop-shadow-[0_40px_60px_rgba(0,0,0,.35)]"
               />
             </div>
           ))}
@@ -342,7 +343,7 @@ function BuyBlock({ product, pre }: { product: NonNullable<ReturnType<typeof use
       <div className="mx-auto max-w-7xl px-5 md:px-8 grid md:grid-cols-2 gap-10 items-center">
         <div className="relative">
           <div className="absolute inset-8 rounded-full bg-burgundy/10 blur-3xl" />
-          <img src={THEME_IMG[theme].front} alt={product.name} className="buy-img relative w-full max-w-[560px] mx-auto drop-shadow-[0_30px_40px_rgba(42,10,17,.35)]" />
+          <img src={THEME_IMG[theme].front} alt={product.name} className="buy-img will-change-transform relative w-full max-w-[560px] mx-auto drop-shadow-[0_30px_40px_rgba(42,10,17,.35)]" />
         </div>
         <div>
           <p className="text-xs uppercase tracking-[0.3em] text-burgundy/70">{(product.colours?.length ? product.colours.map((c) => c.name) : [product.colour_name]).join(" · ")}</p>
@@ -364,36 +365,153 @@ function BuyBlock({ product, pre }: { product: NonNullable<ReturnType<typeof use
 const THEMES: Theme[] = ["burgundy", "navy"];
 const SWATCH: Record<Theme, string> = { burgundy: "#591522", navy: "#101e34" };
 
-/** Hero hoodie: both colour photos stacked, crossfaded. Swipe left or right to switch. */
+const HERO_BG: Record<Theme, string> = {
+  burgundy: "radial-gradient(60% 50% at 50% 55%, #7a1f31 0%, transparent 70%), #2a0a11",
+  navy: "radial-gradient(60% 50% at 50% 55%, #2c4775 0%, transparent 70%), #0d1a2e",
+};
+
+/** Set by HeroHoodie so the swatches can run the same slide animation. */
+let heroGo: ((t: Theme) => void) | null = null;
+
+/**
+ * Hero hoodie. Both colour photos are stacked. Dragging (finger or mouse) moves the photo
+ * live with the pointer and crossfades in the other colour and background. Release past a
+ * third of the way, or flick, to switch. Only transform and opacity change, set straight on
+ * the elements each frame, so it stays on the GPU and React does not re-render while dragging.
+ */
 function HeroHoodie({ theme }: { theme: Theme }) {
-  const start = useRef<{ x: number; y: number } | null>(null);
-  const other = theme === "navy" ? "burgundy" : "navy";
+  const imgs = useRef<(HTMLImageElement | null)[]>([]);
+  const zone = useRef<HTMLDivElement>(null);
+  const themeRef = useRef(theme);
+  themeRef.current = theme;
+  const tween = useRef<gsap.core.Tween | null>(null);
+  const drag = useRef<{ x: number; y: number; lx: number; lt: number; v: number; p: number; d: number; horiz: boolean | null; id: number } | null>(null);
+  const moved = useRef(false);
+
+  const els = () => {
+    const cur = THEMES.indexOf(themeRef.current);
+    return { cur: imgs.current[cur], nxt: imgs.current[1 - cur], bg: document.querySelector<HTMLElement>(".hero-bg-navy") };
+  };
+  const span = () => Math.min(window.innerWidth, 720);
+  const hold = () => {
+    const { cur, nxt, bg } = els();
+    for (const el of [cur, nxt, bg]) if (el) el.style.transition = "none";
+  };
+  const apply = (p: number, d: number) => {
+    const { cur, nxt, bg } = els();
+    if (!cur || !nxt) return;
+    const w = span() * 0.55;
+    cur.style.transform = `translate3d(${d * p * w}px,0,0) rotate(${d * p * 9}deg) scale(${1 - 0.1 * p})`;
+    cur.style.opacity = String(1 - p);
+    nxt.style.transform = `translate3d(${-d * (1 - p) * w}px,0,0) rotate(${-d * (1 - p) * 9}deg) scale(${0.9 + 0.1 * p})`;
+    nxt.style.opacity = String(p);
+    if (bg) bg.style.opacity = String(themeRef.current === "navy" ? 1 - p : p);
+  };
+  // Hand control back to the classes once React shows the new colour, with no flash.
+  const release = () => {
+    const all = [...imgs.current, document.querySelector<HTMLElement>(".hero-bg-navy")];
+    for (const el of all) if (el) { el.style.transition = "none"; el.style.transform = ""; el.style.opacity = ""; }
+    requestAnimationFrame(() => requestAnimationFrame(() => { for (const el of all) if (el) el.style.transition = ""; }));
+  };
+  const finish = (from: number, d: number, commit: boolean, v = 0) => {
+    tween.current?.kill();
+    hold();
+    const o = { p: from };
+    const left = commit ? 1 - from : from;
+    tween.current = gsap.to(o, {
+      p: commit ? 1 : 0,
+      duration: Math.max(0.28, Math.min(0.7, left * 0.75 - Math.min(Math.abs(v), 2) * 0.08)),
+      ease: commit ? "power3.out" : "back.out(1.4)",
+      onUpdate: () => apply(o.p, d),
+      onComplete: () => {
+        tween.current = null;
+        if (commit) {
+          setTheme(themeRef.current === "navy" ? "burgundy" : "navy", false);
+          requestAnimationFrame(release);
+        } else release();
+      },
+    });
+  };
+
+  useEffect(() => {
+    heroGo = (t) => {
+      if (t === themeRef.current || tween.current) return;
+      finish(0, -1, true);
+    };
+    return () => {
+      heroGo = null;
+      tween.current?.kill();
+    };
+  }, []);
+
+  const onDown = (e: React.PointerEvent) => {
+    if (e.button !== 0 || tween.current) return;
+    drag.current = { x: e.clientX, y: e.clientY, lx: e.clientX, lt: e.timeStamp, v: 0, p: 0, d: -1, horiz: null, id: e.pointerId };
+  };
+  const onMove = (e: React.PointerEvent) => {
+    const g = drag.current;
+    if (!g) return;
+    const dx = e.clientX - g.x;
+    const dy = e.clientY - g.y;
+    if (g.horiz === null) {
+      if (Math.abs(dx) < 6 && Math.abs(dy) < 6) return;
+      g.horiz = Math.abs(dx) > Math.abs(dy);
+      if (!g.horiz) return (drag.current = null);
+      zone.current?.setPointerCapture(g.id);
+      hold();
+    }
+    const dt = Math.max(1, e.timeStamp - g.lt);
+    g.v = g.v * 0.6 + ((e.clientX - g.lx) / dt) * 0.4;
+    g.lx = e.clientX;
+    g.lt = e.timeStamp;
+    g.d = dx < 0 ? -1 : 1;
+    // Follows the finger 1:1 at first, then resists a little near the end.
+    const raw = Math.abs(dx) / (span() * 0.6);
+    g.p = raw < 0.8 ? raw : 0.8 + (1 - Math.exp(-(raw - 0.8) * 4)) * 0.2;
+    apply(g.p, g.d);
+  };
+  const onUp = () => {
+    const g = drag.current;
+    drag.current = null;
+    if (!g || !g.horiz) return;
+    moved.current = true;
+    const flick = Math.abs(g.v) > 0.45 && Math.sign(g.v) === g.d;
+    finish(g.p, g.d, g.p > 0.33 || flick, g.v);
+  };
+  const onCancel = () => {
+    const g = drag.current;
+    drag.current = null;
+    if (g?.horiz) finish(g.p, g.d, false);
+  };
+
   return (
     <div
-      className="absolute inset-x-0 bottom-[14vh] md:bottom-[6vh] flex justify-center"
-      onTouchStart={(e) => (start.current = { x: e.touches[0].clientX, y: e.touches[0].clientY })}
-      onTouchEnd={(e) => {
-        const s0 = start.current;
-        start.current = null;
-        if (!s0) return;
-        const dx = e.changedTouches[0].clientX - s0.x;
-        const dy = e.changedTouches[0].clientY - s0.y;
-        if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) setTheme(other);
+      ref={zone}
+      className="absolute inset-0 flex items-end justify-center pb-[14vh] md:pb-[6vh] touch-pan-y select-none cursor-grab active:cursor-grabbing"
+      onPointerDown={onDown}
+      onPointerMove={onMove}
+      onPointerUp={onUp}
+      onPointerCancel={onCancel}
+      onClickCapture={(e) => {
+        if (moved.current) {
+          moved.current = false;
+          e.stopPropagation();
+        }
       }}
     >
       <div className="float">
-        <div className="hero-img relative w-[82vw] max-w-[600px] drop-shadow-[0_40px_60px_rgba(0,0,0,.55)]">
+        <div onClick={() => heroGo?.(theme === "navy" ? "burgundy" : "navy")} className="hero-img cursor-pointer relative w-[82vw] max-w-[600px] drop-shadow-[0_40px_60px_rgba(0,0,0,.55)] will-change-transform">
           {THEMES.map((t, i) => (
             <img
               key={t}
+              ref={(el) => void (imgs.current[i] = el)}
               src={THEME_IMG[t].front}
               alt={i === 0 ? `UNITEN Varsity Hoodie in ${THEME_COLOUR[theme]}` : ""}
               aria-hidden={i !== 0}
               fetchPriority={t === theme ? "high" : "low"}
               draggable={false}
-              onClick={() => setTheme(other)}
-              className={`xfade w-full select-none cursor-pointer ${i ? "absolute inset-0" : "relative"} ${
-                t === theme ? "opacity-100 scale-100 rotate-0" : `opacity-0 scale-90 ${t === "navy" ? "rotate-6" : "-rotate-6"} pointer-events-none`
+              className={`xfade w-full will-change-transform ${i ? "absolute inset-0" : "relative"} ${
+                t === theme ? "opacity-100 scale-100 rotate-0" : `opacity-0 scale-90 ${t === "navy" ? "rotate-6" : "-rotate-6"}`
               }`}
             />
           ))}
@@ -411,7 +529,7 @@ function ColourSwitch({ theme }: { theme: Theme }) {
         {THEMES.map((t) => (
           <button
             key={t}
-            onClick={() => setTheme(t)}
+            onClick={() => (heroGo ? heroGo(t) : setTheme(t))}
             aria-label={THEME_COLOUR[t]}
             aria-pressed={t === theme}
             className={`flex items-center gap-2 rounded-full pl-1.5 pr-3 py-1.5 text-xs font-semibold transition-colors ${

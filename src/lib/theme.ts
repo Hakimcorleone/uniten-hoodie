@@ -40,13 +40,14 @@ export function applyTheme(t: Theme, animate: boolean) {
   document.querySelector('meta[name="theme-color"]')?.setAttribute("content", t === "navy" ? "#0b1628" : "#2a0a11");
 }
 
-export function setTheme(t: Theme) {
+/** animate=false skips the page-wide colour fade (the hero runs its own). */
+export function setTheme(t: Theme, animate = true) {
   if (t === current) return;
   current = t;
   try {
     localStorage.setItem(KEY, t);
   } catch {}
-  applyTheme(t, true);
+  applyTheme(t, animate);
   subs.forEach((f) => f());
 }
 

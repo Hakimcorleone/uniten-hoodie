@@ -12,7 +12,7 @@ export default function Checkout() {
   const [f, setF] = useState({ name: "", email: "", phone: "", address1: "", address2: "", city: "", postcode: "", state: "Selangor" });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [cfg, setCfg] = useState({ paymentMode: "", shipping_sen: 800, free_shipping_min_sen: 20000 });
+  const [cfg, setCfg] = useState<{ paymentMode: string; shipping_sen: number; free_shipping_min_sen: number; preorder?: { closed: boolean; delivery_text: string } | null }>({ paymentMode: "", shipping_sen: 800, free_shipping_min_sen: 20000 });
   const mode = cfg.paymentMode;
 
   useEffect(() => {
@@ -102,9 +102,14 @@ export default function Checkout() {
             <div className="flex justify-between"><span className="text-neutral-600">Delivery</span><span>{shipping ? rm(shipping) : "Free"}</span></div>
             <div className="flex justify-between text-base font-semibold pt-2 border-t border-black/5"><span>Total</span><span>{rm(subtotal + shipping)}</span></div>
           </div>
+          {cfg.preorder && (
+            <p className="mt-4 text-xs text-neutral-600 bg-paper rounded-lg p-3">
+              <b>Pre-order.</b> You pay now. Estimated delivery: {cfg.preorder.delivery_text || "To be confirmed"}.
+            </p>
+          )}
           {error && <p className="mt-4 text-sm text-burgundy bg-burgundy/5 rounded-lg p-3">{error}</p>}
-          <button className="btn btn-dark w-full mt-6" disabled={busy}>
-            <Lock size={16} /> {busy ? "Opening payment…" : `Pay ${rm(subtotal + shipping)}`}
+          <button className="btn btn-dark w-full mt-6" disabled={busy || !!cfg.preorder?.closed}>
+            <Lock size={16} /> {cfg.preorder?.closed ? "Pre-order closed" : busy ? "Opening payment…" : `Pay ${rm(subtotal + shipping)}`}
           </button>
           <p className="mt-3 text-xs text-neutral-500 text-center">
             {mode === "demo" ? "Demo mode: no real money is charged." : "You'll pay with FPX online banking or card on a secure page."}

@@ -14,6 +14,7 @@ import {
   randomId,
   safeEqual,
   sha256,
+  unitsSold,
 } from "./lib";
 import { createPurchase, checkPurchase } from "./chip";
 
@@ -78,7 +79,21 @@ const requireUser = (c: C) => c.get("user");
 // ---------- public ----------
 app.get("/config", async (c) => {
   const s = await getSettings(c.env.DB);
-  return c.json({ paymentMode: paymentMode(c.env), shipping_sen: s.shipping_sen, free_shipping_min_sen: s.free_shipping_min_sen, commission_rate_bp: s.commission_rate_bp });
+  return c.json({
+    paymentMode: paymentMode(c.env),
+    shipping_sen: s.shipping_sen,
+    free_shipping_min_sen: s.free_shipping_min_sen,
+    commission_rate_bp: s.commission_rate_bp,
+    preorder: s.preorder_enabled
+      ? {
+          target: s.preorder_target,
+          sold: await unitsSold(c.env.DB),
+          close_at: s.preorder_close_at,
+          delivery_text: s.preorder_delivery_text,
+          closed: !!s.preorder_close_at && now() > s.preorder_close_at,
+        }
+      : null,
+  });
 });
 
 app.get("/products", async (c) => {
@@ -189,6 +204,9 @@ app.post("/orders", async (c) => {
   const b = await c.req.json<CheckoutBody>().catch(() => ({}) as CheckoutBody);
   const items = (b.items || []).filter((i) => i && i.productId && i.size && i.qty > 0).slice(0, 20);
   if (!items.length) return err(c, 400, "Your bag is empty.");
+  const pre = await getSettings(c.env.DB);
+  if (pre.preorder_enabled && pre.preorder_close_at && now() > pre.preorder_close_at)
+    return err(c, 400, "Pre-order has closed. Follow us for the next batch.");
   const cu = b.customer || {};
   const need = ["name", "email", "phone", "address1", "city", "postcode", "state"] as const;
   for (const k of need) if (!String(cu[k] || "").trim()) return err(c, 400, "Please fill in all delivery details.");
@@ -466,6 +484,7 @@ admin.get("/summary", async (c) => {
     commission_owed_sen: (comm.results[0] as { sen: number }).sen,
     daily: daily.results,
     paymentMode: paymentMode(c.env),
+    units_sold: await unitsSold(c.env.DB),
   });
 });
 
@@ -617,16 +636,15 @@ admin.patch("/affiliates/:id", async (c) => {
 admin.get("/settings", async (c) => c.json({ settings: await getSettings(c.env.DB) }));
 
 admin.patch("/settings", async (c) => {
-  const b = await c.req.json<Record<string, number>>();
-  const keys = ["commission_rate_bp", "shipping_sen", "free_shipping_min_sen", "referral_days"];
-  const stmts = keys
-    .filter((k) => typeof b[k] === "number" && b[k] >= 0)
-    .map((k) =>
-      c.env.DB.prepare("INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").bind(
-        k,
-        String(Math.round(b[k])),
-      ),
-    );
+  const b = await c.req.json<Record<string, number | string>>();
+  const numKeys = ["commission_rate_bp", "shipping_sen", "free_shipping_min_sen", "referral_days", "preorder_enabled", "preorder_target", "preorder_close_at"];
+  const textKeys = ["preorder_delivery_text"];
+  const upsert = (k: string, v: string) =>
+    c.env.DB.prepare("INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").bind(k, v);
+  const stmts = [
+    ...numKeys.filter((k) => typeof b[k] === "number" && (b[k] as number) >= 0).map((k) => upsert(k, String(Math.round(b[k] as number)))),
+    ...textKeys.filter((k) => typeof b[k] === "string").map((k) => upsert(k, (b[k] as string).slice(0, 2000))),
+  ];
   if (stmts.length) await c.env.DB.batch(stmts);
   return c.json({ ok: true });
 });

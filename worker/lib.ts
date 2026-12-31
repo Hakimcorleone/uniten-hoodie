@@ -80,7 +80,21 @@ export async function getSettings(db: D1Database) {
     shipping_sen: Number(map.shipping_sen ?? 800),
     free_shipping_min_sen: Number(map.free_shipping_min_sen ?? 20000),
     referral_days: Number(map.referral_days ?? 30),
+    preorder_enabled: Number(map.preorder_enabled ?? 0),
+    preorder_target: Number(map.preorder_target ?? 500),
+    preorder_close_at: Number(map.preorder_close_at ?? 0),
+    preorder_delivery_text: map.preorder_delivery_text ?? "",
   };
+}
+
+/** Units in paid or shipped orders. This is the real number shown on the pre-order counter. */
+export async function unitsSold(db: D1Database) {
+  const r = await db
+    .prepare(
+      "SELECT COALESCE(SUM(oi.qty),0) AS n FROM order_items oi JOIN orders o ON o.id = oi.order_id WHERE o.status IN ('paid','shipped')",
+    )
+    .first<{ n: number }>();
+  return r?.n ?? 0;
 }
 
 export function orderNumber() {

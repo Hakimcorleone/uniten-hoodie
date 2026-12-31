@@ -5,11 +5,14 @@ import { useProduct } from "../lib/useProducts";
 import { useStore } from "../lib/store";
 import SizePicker from "../components/SizePicker";
 import { rm } from "../lib/format";
+import { useConfig } from "../lib/useConfig";
+import PreorderBar from "../components/PreorderBar";
 
 export default function ProductPage() {
   const { slug = "" } = useParams();
   const product = useProduct(slug);
   const { add } = useStore();
+  const pre = useConfig()?.preorder;
   const [img, setImg] = useState(0);
   const [size, setSize] = useState("");
   const [qty, setQty] = useState(1);
@@ -46,7 +49,10 @@ export default function ProductPage() {
           <div className="mt-5 flex items-baseline gap-3">
             <p className="text-3xl font-semibold">{rm(product.price_sen)}</p>
             {product.compare_at_sen && <p className="text-lg text-neutral-400 line-through">{rm(product.compare_at_sen)}</p>}
+            {product.compare_at_sen && pre && <span className="text-xs font-semibold rounded-full bg-burgundy/10 text-burgundy px-2.5 py-1">Launch price</span>}
           </div>
+
+          {pre && <div className="mt-6"><PreorderBar p={pre} /></div>}
 
           <div className="mt-8 flex items-center justify-between mb-3">
             <p className="text-sm font-semibold">Size</p>
@@ -63,6 +69,7 @@ export default function ProductPage() {
             </div>
             <button
               className="btn btn-dark flex-1"
+              disabled={!!pre?.closed}
               onClick={() => {
                 if (!size) return setNeedSize(true);
                 add(product, size, qty);
@@ -70,7 +77,7 @@ export default function ProductPage() {
                 setTimeout(() => setAdded(false), 1800);
               }}
             >
-              {added ? <><Check size={16} /> Added to bag</> : `Add to bag · ${rm(product.price_sen * qty)}`}
+              {pre?.closed ? "Pre-order closed" : added ? <><Check size={16} /> Added to bag</> : `${pre ? "Pre-order" : "Add to bag"} · ${rm(product.price_sen * qty)}`}
             </button>
           </div>
 

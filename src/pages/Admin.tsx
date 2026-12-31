@@ -56,7 +56,7 @@ function Overview() {
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <Card label="Revenue" value={rm(s.revenue_sen)} />
         <Card label="Paid orders" value={s.orders} />
-        <Card label="To ship" value={s.to_ship} />
+        <Card label="Pieces sold" value={s.units_sold} sub="Counts toward the pre-order target" />
         <Card label="Commission owed" value={rm2(s.commission_owed_sen)} sub={`${s.affiliates} affiliates`} />
       </div>
       <div className="card p-6">
@@ -273,6 +273,25 @@ function Settings() {
       <div className="grid grid-cols-2 gap-3">
         <div><label className="label">Delivery fee (RM)</label><input className="field" type="number" step="0.01" value={s.shipping_sen / 100} onChange={(e) => setS({ ...s, shipping_sen: Math.round(Number(e.target.value) * 100) })} /></div>
         <div><label className="label">Free delivery from (RM)</label><input className="field" type="number" step="0.01" value={s.free_shipping_min_sen / 100} onChange={(e) => setS({ ...s, free_shipping_min_sen: Math.round(Number(e.target.value) * 100) })} /></div>
+      </div>
+      <div className="pt-4 border-t border-black/10 space-y-4">
+        <p className="font-semibold">Pre-order</p>
+        <label className="flex items-center gap-2 text-sm">
+          <input type="checkbox" checked={!!s.preorder_enabled} onChange={(e) => setS({ ...s, preorder_enabled: e.target.checked ? 1 : 0 })} /> Pre-order mode on
+        </label>
+        <div className="grid grid-cols-2 gap-3">
+          <div><label className="label">Target (pieces)</label><input className="field" type="number" value={s.preorder_target} onChange={(e) => setS({ ...s, preorder_target: Number(e.target.value) })} /></div>
+          <div>
+            <label className="label">Closing date (Malaysia time)</label>
+            <input
+              className="field"
+              type="date"
+              value={new Date(s.preorder_close_at + 8 * 36e5).toISOString().slice(0, 10)}
+              onChange={(e) => e.target.value && setS({ ...s, preorder_close_at: Date.parse(e.target.value + "T23:59:59+08:00") })}
+            />
+          </div>
+        </div>
+        <div><label className="label">Estimated delivery (shown to buyers)</label><input className="field" value={s.preorder_delivery_text} onChange={(e) => setS({ ...s, preorder_delivery_text: e.target.value })} placeholder="e.g. Early March 2027" /></div>
       </div>
       <button
         className="btn btn-dark"

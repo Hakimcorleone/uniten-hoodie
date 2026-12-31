@@ -7,6 +7,8 @@ import { useProduct } from "../lib/useProducts";
 import { useStore } from "../lib/store";
 import SizePicker from "../components/SizePicker";
 import { rm } from "../lib/format";
+import { useConfig, closeDate } from "../lib/useConfig";
+import PreorderBar from "../components/PreorderBar";
 
 const FRONT = "/products/hoodie-front.webp";
 const BACK = "/products/hoodie-back.webp";
@@ -32,6 +34,8 @@ const reduce = () => typeof window !== "undefined" && window.matchMedia("(prefer
 export default function Home() {
   const root = useRef<HTMLDivElement>(null);
   const product = useProduct("uniten-varsity-hoodie");
+  const cfg = useConfig();
+  const pre = cfg?.preorder;
 
   useLayoutEffect(() => {
     if (reduce()) return;
@@ -162,7 +166,9 @@ export default function Home() {
         </div>
         <div className="hero-meta absolute inset-x-0 bottom-0 mx-auto max-w-7xl px-5 md:px-8 pb-6 md:pb-10 flex flex-col md:flex-row md:items-end justify-between gap-5">
           <div>
-            <p className="text-xs uppercase tracking-[0.3em] text-ivory/60">The Varsity Hoodie</p>
+            <p className="text-xs uppercase tracking-[0.3em] text-ivory/60">
+              {pre && !pre.closed ? `Pre-order · ${pre.sold}/${pre.target} · closes ${closeDate(pre.close_at)}` : "The Varsity Hoodie"}
+            </p>
             <p className="mt-2 text-lg md:text-xl font-medium">Burgundy. Ivory arch. 300 GSM fleece.</p>
           </div>
           <div className="flex gap-3">
@@ -301,7 +307,7 @@ export default function Home() {
       </section>
 
       {/* BUY */}
-      {product && <BuyBlock product={product} />}
+      {product && <BuyBlock product={product} pre={pre} />}
 
       {/* AFFILIATE */}
       <section className="relative bg-burgundy text-ivory py-24 md:py-36 overflow-hidden grain">
@@ -337,7 +343,7 @@ export default function Home() {
   );
 }
 
-function BuyBlock({ product }: { product: NonNullable<ReturnType<typeof useProduct>> }) {
+function BuyBlock({ product, pre }: { product: NonNullable<ReturnType<typeof useProduct>>; pre?: import("../lib/useConfig").Preorder | null }) {
   const { add } = useStore();
   const [size, setSize] = useState("M");
   const [added, setAdded] = useState(false);
@@ -356,18 +362,20 @@ function BuyBlock({ product }: { product: NonNullable<ReturnType<typeof useProdu
             {product.compare_at_sen && <p className="text-lg text-neutral-500 line-through">{rm(product.compare_at_sen)}</p>}
           </div>
           <p className="mt-5 text-neutral-700 max-w-md">{product.description}</p>
+          {pre && <div className="mt-6 max-w-md"><PreorderBar p={pre} /></div>}
           <p className="mt-8 mb-3 text-sm font-semibold">Pick your size</p>
           <SizePicker sizes={product.sizes} value={size} onChange={setSize} />
           <div className="mt-6 flex flex-wrap gap-3">
             <button
               className="btn btn-dark min-w-48"
+              disabled={!!pre?.closed}
               onClick={() => {
                 add(product, size);
                 setAdded(true);
                 setTimeout(() => setAdded(false), 1800);
               }}
             >
-              {added ? <><Check size={16} /> Added</> : "Add to bag"}
+              {pre?.closed ? "Pre-order closed" : added ? <><Check size={16} /> Added</> : pre ? "Pre-order now" : "Add to bag"}
             </button>
             <Link to={`/product/${product.slug}`} className="btn btn-ghost text-burgundy-900">Full details</Link>
           </div>

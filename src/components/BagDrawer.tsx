@@ -45,7 +45,7 @@ export default function BagDrawer() {
                   <p className="font-medium leading-tight">{l.name}{l.pieces > 1 && <span className="block text-sm text-burgundy">{l.packageName} · {l.pieces} pcs</span>}</p>
                   <p className="font-medium">{rm(l.price_sen * l.qty)}</p>
                 </div>
-                <p className="text-sm text-neutral-500 mt-0.5">Size {l.sizes.join(", ")}</p>
+                <p className="text-sm text-neutral-500 mt-0.5">{l.sizes.map((s, i) => `${l.colours?.[i] ? l.colours[i] + " " : ""}${s}`).join(", ")}</p>
                 <div className="mt-3 flex items-center justify-between">
                   <div className="flex items-center border border-black/10 rounded-full">
                     <button className="p-2" onClick={() => setQty(l.key, l.qty - 1)} aria-label="Less"><Minus size={14} /></button>

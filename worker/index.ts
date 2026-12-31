@@ -36,6 +36,7 @@ const parseProduct = (p: Record<string, unknown>) => ({
   images: JSON.parse(String(p.images || "[]")),
   sizes: JSON.parse(String(p.sizes || "[]")),
   details: JSON.parse(String(p.details || "[]")),
+  colours: JSON.parse(String(p.colours || "[]")),
   active: !!p.active,
 });
 
@@ -188,7 +189,7 @@ app.post("/track", async (c) => {
 
 // ---------- orders & checkout ----------
 type CheckoutBody = {
-  items?: { productId: string; size?: string; sizes?: string[]; packageId?: string; qty: number }[];
+  items?: { productId: string; size?: string; sizes?: string[]; colours?: string[]; packageId?: string; qty: number }[];
   customer?: {
     name?: string;
     email?: string;
@@ -217,10 +218,10 @@ app.post("/orders", async (c) => {
   // Price everything on the server.
   const ids = [...new Set(items.map((i) => i.productId))];
   const { results: prods } = await c.env.DB.prepare(
-    `SELECT id, name, price_sen, sizes, active FROM products WHERE id IN (${ids.map(() => "?").join(",")})`,
+    `SELECT id, name, price_sen, sizes, colours, colour_name, active FROM products WHERE id IN (${ids.map(() => "?").join(",")})`,
   )
     .bind(...ids)
-    .all<{ id: string; name: string; price_sen: number; sizes: string; active: number }>();
+    .all<{ id: string; name: string; price_sen: number; sizes: string; colours: string; colour_name: string | null; active: number }>();
   const byId = new Map(prods.map((p) => [p.id, p]));
   const packs = new Map(pre.packages.map((p) => [p.id, p]));
   const lines = [];
@@ -234,11 +235,16 @@ app.post("/orders", async (c) => {
     if (sizes.length !== pieces) return err(c, 400, "Please pick a size for every piece.");
     const allowed: string[] = JSON.parse(p.sizes);
     for (const sz of sizes) if (!allowed.includes(sz)) return err(c, 400, `Size ${sz} is not available.`);
+    const colourList: string[] = (JSON.parse(p.colours || "[]") as { name: string }[]).map((x) => x.name);
+    const fallback = colourList[0] || p.colour_name || "";
+    const colours = sizes.map((_, k) => i.colours?.[k] || fallback);
+    if (colourList.length) for (const cl of colours) if (!colourList.includes(cl)) return err(c, 400, `Colour ${cl} is not available.`);
+    const label = sizes.map((sz, k) => (colours[k] ? `${colours[k]} ${sz}` : sz)).join(", ");
     const qty = Math.min(10, Math.max(1, Math.floor(i.qty)));
     lines.push({
       product_id: p.id,
       name: pack && pack.pieces > 1 ? `${p.name} · ${pack.name} (${pack.pieces} pcs)` : p.name,
-      size: sizes.join(", "),
+      size: label,
       qty,
       pieces,
       price_sen: pack ? pack.price_sen : p.price_sen,
@@ -557,6 +563,7 @@ type ProductBody = {
   details?: [string, string][];
   colour_name?: string;
   colour_hex?: string;
+  colours?: { name: string; hex: string; image?: string }[];
   active?: boolean;
   sort?: number;
 };
@@ -567,8 +574,8 @@ admin.post("/products", async (c) => {
   const slug = (b.slug || b.name).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
   const id = randomId("prd_");
   await c.env.DB.prepare(
-    `INSERT INTO products (id, slug, name, tagline, description, price_sen, compare_at_sen, images, sizes, details, colour_name, colour_hex, active, sort, created_at)
-     VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+    `INSERT INTO products (id, slug, name, tagline, description, price_sen, compare_at_sen, images, sizes, details, colour_name, colour_hex, active, sort, created_at, colours)
+     VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
   )
     .bind(
       id,
@@ -586,6 +593,7 @@ admin.post("/products", async (c) => {
       b.active === false ? 0 : 1,
       b.sort ?? 10,
       now(),
+      JSON.stringify(b.colours || []),
     )
     .run();
   return c.json({ ok: true, id });
@@ -609,6 +617,8 @@ admin.patch("/products/:id", async (c) => {
   if (b.details !== undefined) put("details", JSON.stringify(b.details));
   if (b.colour_name !== undefined) put("colour_name", b.colour_name);
   if (b.colour_hex !== undefined) put("colour_hex", b.colour_hex);
+  if (b.colours !== undefined)
+    put("colours", JSON.stringify(b.colours.filter((x) => x && x.name).slice(0, 12).map((x) => ({ name: String(x.name).slice(0, 30), hex: String(x.hex || "#591522").slice(0, 9), image: x.image ? String(x.image).slice(0, 300) : undefined }))));
   if (b.active !== undefined) put("active", b.active ? 1 : 0);
   if (b.sort !== undefined) put("sort", b.sort);
   if (!sets.length) return c.json({ ok: true });

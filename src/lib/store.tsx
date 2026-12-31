@@ -12,6 +12,7 @@ export type CartLine = {
   packageName?: string;
   pieces: number;
   sizes: string[];
+  colours: string[];
   qty: number;
   price_sen: number;
 };
@@ -19,7 +20,7 @@ type Me = { user: { id: string; email: string; name: string; phone: string | nul
 
 type Store = {
   cart: CartLine[];
-  add: (p: Product, pack: Pack | null, sizes: string[], qty?: number) => void;
+  add: (p: Product, pack: Pack | null, sizes: string[], colours: string[], qty?: number) => void;
   setQty: (key: string, qty: number) => void;
   remove: (key: string) => void;
   clear: () => void;
@@ -33,7 +34,7 @@ type Store = {
 };
 
 const Ctx = createContext<Store | null>(null);
-const KEY = "uh_cart_v2";
+const KEY = "uh_cart_v3";
 
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [cart, setCart] = useState<CartLine[]>(() => {
@@ -60,8 +61,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     refreshMe();
   }, [refreshMe]);
 
-  const add = useCallback((p: Product, pack: Pack | null, sizes: string[], qty = 1) => {
-    const key = [p.id, pack?.id || "single", ...sizes].join("|");
+  const add = useCallback((p: Product, pack: Pack | null, sizes: string[], colours: string[], qty = 1) => {
+    const key = [p.id, pack?.id || "single", ...sizes.map((s, i) => `${colours[i] || ""}:${s}`)].join("|");
+    const img = p.colours?.find((c) => c.name === colours[0])?.image || p.images[0];
     setCart((c) => {
       const i = c.findIndex((l) => l.key === key);
       if (i >= 0) {
@@ -76,11 +78,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           productId: p.id,
           slug: p.slug,
           name: p.name,
-          image: p.images[0],
+          image: img,
           packageId: pack?.id,
           packageName: pack?.name,
           pieces: pack?.pieces ?? 1,
           sizes,
+          colours,
           qty,
           price_sen: pack?.price_sen ?? p.price_sen,
         },

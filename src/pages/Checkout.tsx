@@ -33,7 +33,7 @@ export default function Checkout() {
     try {
       const r = await api<{ redirectUrl: string }>("/orders", {
         method: "POST",
-        json: { items: cart.map((l) => ({ productId: l.productId, packageId: l.packageId, sizes: l.sizes, qty: l.qty })), customer: f },
+        json: { items: cart.map((l) => ({ productId: l.productId, packageId: l.packageId, sizes: l.sizes, colours: l.colours, qty: l.qty })), customer: f },
       });
       window.location.href = r.redirectUrl;
     } catch (err) {
@@ -92,7 +92,7 @@ export default function Checkout() {
                   <img src={l.image} alt="" className="w-full h-full object-contain p-1" />
                   <span className="absolute -top-2 -right-2 w-5 h-5 rounded-full bg-burgundy text-ivory text-[11px] grid place-items-center">{l.qty}</span>
                 </div>
-                <div className="flex-1 text-sm"><p className="font-medium">{l.name}{l.pieces > 1 ? ` · ${l.packageName}` : ""}</p><p className="text-neutral-500">Size {l.sizes.join(", ")}</p></div>
+                <div className="flex-1 text-sm"><p className="font-medium">{l.name}{l.pieces > 1 ? ` · ${l.packageName}` : ""}</p><p className="text-neutral-500">{l.sizes.map((s, i) => `${l.colours?.[i] ? l.colours[i] + " " : ""}${s}`).join(", ")}</p></div>
                 <p className="text-sm font-medium">{rm(l.qty * l.price_sen)}</p>
               </div>
             ))}

@@ -11,6 +11,7 @@ export type Product = {
   details: [string, string][];
   colour_name: string | null;
   colour_hex: string | null;
+  colours: { name: string; hex: string; image?: string }[];
   active: boolean;
   sort: number;
 };

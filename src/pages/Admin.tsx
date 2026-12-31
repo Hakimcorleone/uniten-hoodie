@@ -218,7 +218,7 @@ function Products() {
   }
   return (
     <div className="space-y-4">
-      <button className="btn btn-dark" onClick={() => setEdit({ name: "", price_sen: 8900, images: [], sizes: ["S", "M", "L", "XL", "XXL"], active: true })}>Add product</button>
+      <button className="btn btn-dark" onClick={() => setEdit({ name: "", price_sen: 9700, images: [], sizes: ["S", "M", "L", "XL", "XXL"], colours: [], active: true })}>Add product</button>
       <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
         {list.map((p) => (
           <div key={p.id} className="card p-4 flex gap-4">
@@ -245,6 +245,20 @@ function Products() {
             <div>
               <label className="label">Image links (one per line, first is main)</label>
               <textarea className="field min-h-24 font-mono text-xs" value={Array.isArray(edit.images) ? edit.images.join("\n") : (edit.images as any)} onChange={(e) => setEdit({ ...edit, images: e.target.value as any })} />
+            </div>
+            <div>
+              <label className="label">Colours (buyers pick one per piece)</label>
+              <div className="space-y-2">
+                {(edit.colours || []).map((c, i) => (
+                  <div key={i} className="grid grid-cols-[44px_1fr_1.4fr_auto] gap-2 items-center">
+                    <input type="color" className="h-10 w-11 rounded-lg border border-black/10" value={c.hex} onChange={(e) => setEdit({ ...edit, colours: edit.colours!.map((x, k) => (k === i ? { ...x, hex: e.target.value } : x)) })} />
+                    <input className="field" placeholder="Name" value={c.name} onChange={(e) => setEdit({ ...edit, colours: edit.colours!.map((x, k) => (k === i ? { ...x, name: e.target.value } : x)) })} />
+                    <input className="field text-xs font-mono" placeholder="Image link (optional)" value={c.image || ""} onChange={(e) => setEdit({ ...edit, colours: edit.colours!.map((x, k) => (k === i ? { ...x, image: e.target.value } : x)) })} />
+                    <button className="text-xs underline text-burgundy" onClick={() => setEdit({ ...edit, colours: edit.colours!.filter((_, k) => k !== i) })}>Remove</button>
+                  </div>
+                ))}
+                <button className="text-sm underline" onClick={() => setEdit({ ...edit, colours: [...(edit.colours || []), { name: "", hex: "#1f2a44", image: "" }] })}>Add colour</button>
+              </div>
             </div>
             <div><label className="label">Sizes (comma separated, max 5)</label><input className="field" value={Array.isArray(edit.sizes) ? edit.sizes.join(", ") : (edit.sizes as any)} onChange={(e) => setEdit({ ...edit, sizes: e.target.value as any })} /></div>
             <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={edit.active !== false} onChange={(e) => setEdit({ ...edit, active: e.target.checked })} /> Show in shop</label>

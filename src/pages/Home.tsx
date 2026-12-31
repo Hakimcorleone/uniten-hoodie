@@ -436,8 +436,8 @@ function HeroHoodie({ theme }: { theme: Theme }) {
       y: gsap.quickTo(sel, "y", { duration: 0.9, ease: "power3.out" }),
     });
     const L = [
-      { q: mk(".hw-tilt"), k: -22 },
-      { q: mk(".hh-tilt"), k: 26 },
+      { q: mk(".hw-tilt"), k: -12 },
+      { q: mk(".hh-tilt"), k: 14 },
     ];
     const rot = gsap.quickTo(".hh-tilt", "rotation", { duration: 0.9, ease: "power3.out" });
     const go = (nx: number, ny: number) => {
@@ -445,10 +445,12 @@ function HeroHoodie({ theme }: { theme: Theme }) {
         l.q.x(nx * l.k);
         l.q.y(ny * l.k * 0.6);
       }
-      rot(nx * 3);
+      rot(nx * 1.2);
     };
     const onMouse = (e: PointerEvent) => {
       if (e.pointerType !== "mouse" || window.scrollY > window.innerHeight) return;
+      // While a mouse button is held (dragging the colour swipe), settle back to centre.
+      if (e.buttons) return go(0, 0);
       go((e.clientX / window.innerWidth) * 2 - 1, (e.clientY / window.innerHeight) * 2 - 1);
     };
     let base: number | null = null;
@@ -547,7 +549,7 @@ function HeroHoodie({ theme }: { theme: Theme }) {
                   <span
                     key={i}
                     className="inline-block overflow-hidden align-top"
-                    style={{ transform: `translateY(${(k * k * 0.022).toFixed(3)}em) rotate(${(k * 2.6).toFixed(2)}deg)`, transformOrigin: "50% 100%" }}
+                    style={{ transform: `translateY(${(k * k * 0.017).toFixed(3)}em) rotate(${(k * 2.1).toFixed(2)}deg)`, transformOrigin: "50% 100%" }}
                   >
                     <span className="hero-char inline-block">{c}</span>
                   </span>

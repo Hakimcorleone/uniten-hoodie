@@ -37,7 +37,7 @@ export default function ProductPage() {
         </div>
 
         <div className="fade-up">
-          <p className="text-xs uppercase tracking-[0.3em] text-burgundy/70">{product.colour_name} / Ivory</p>
+          <p className="text-xs uppercase tracking-[0.3em] text-burgundy/70">{(product.colours?.length ? product.colours.map((c) => c.name) : [product.colour_name]).join(" · ")}</p>
           <h1 className="display text-5xl md:text-7xl text-burgundy-900 mt-3">{product.name}</h1>
           <p className="mt-3 text-neutral-600">{product.tagline}</p>
           <div className="mt-5 flex items-baseline gap-3">
@@ -48,7 +48,7 @@ export default function ProductPage() {
 
           {pre && <div className="mt-6"><PreorderBar p={pre} /></div>}
 
-          <div className="mt-8"><BundleBuilder product={product} /></div>
+          <div className="mt-8"><BundleBuilder product={product} onColour={(name) => { const im = product.colours?.find((c) => c.name === name)?.image; const k = im ? product.images.indexOf(im) : -1; if (k >= 0) setImg(k); }} /></div>
 
           <div className="mt-8 grid grid-cols-3 gap-3 text-xs text-neutral-600">
             <div className="card p-4 flex flex-col gap-2"><Truck size={18} className="text-burgundy" />Free delivery, collect from agent</div>

@@ -8,7 +8,7 @@ import { useConfig } from "../lib/useConfig";
 import { rm, rm2 } from "../lib/format";
 
 /** Package cards (Solo / Duo / Squad), then one size picker per piece, then add to bag. */
-export default function BundleBuilder({ product }: { product: Product }) {
+export default function BundleBuilder({ product, onColour }: { product: Product; onColour?: (name: string) => void }) {
   const cfg = useConfig();
   const { add } = useStore();
   const packs: Pack[] = cfg?.packages?.length ? cfg.packages : [{ id: "single", name: "Solo", pieces: 1, price_sen: product.price_sen }];
@@ -93,7 +93,10 @@ export default function BundleBuilder({ product }: { product: Product }) {
                       key={c.name}
                       title={c.name}
                       aria-label={c.name}
-                      onClick={() => setColours((arr) => arr.map((x, k) => (k === i ? c.name : x)))}
+                      onClick={() => {
+                        setColours((arr) => arr.map((x, k) => (k === i ? c.name : x)));
+                        onColour?.(c.name);
+                      }}
                       className={`w-7 h-7 rounded-full border-2 transition-all ${on ? "border-ink scale-110" : "border-white shadow ring-1 ring-black/10"}`}
                       style={{ background: c.hex }}
                     />

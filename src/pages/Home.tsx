@@ -288,7 +288,7 @@ export default function Home() {
           <h2 className="reveal display text-5xl md:text-8xl text-burgundy-900 mt-3 max-w-4xl">Made heavy. Made to last.</h2>
           <div className="mt-14 grid grid-cols-2 lg:grid-cols-4 gap-4">
             {[
-              { v: 300, u: "GSM", l: "Cotton/poly fleece, 280–320 GSM" },
+              { v: 300, u: "GSM", l: "Cotton/poly fleece, 300 GSM" },
               { v: 30, u: "cm", l: "Ivory arch across the chest" },
               { v: 5, u: "sizes", l: "S to XXL, relaxed unisex fit" },
               { v: 0, u: "print", l: "On the back. Clean and plain." },
@@ -351,7 +351,7 @@ function BuyBlock({ product, pre }: { product: NonNullable<ReturnType<typeof use
           <img src={product.images[0]} alt={product.name} className="buy-img relative w-full max-w-[560px] mx-auto drop-shadow-[0_30px_40px_rgba(42,10,17,.35)]" />
         </div>
         <div>
-          <p className="text-xs uppercase tracking-[0.3em] text-burgundy/70">{product.colour_name} / Ivory</p>
+          <p className="text-xs uppercase tracking-[0.3em] text-burgundy/70">{(product.colours?.length ? product.colours.map((c) => c.name) : [product.colour_name]).join(" · ")}</p>
           <h2 className="display text-5xl md:text-7xl text-burgundy-900 mt-3">{product.name}</h2>
           <div className="mt-4 flex items-baseline gap-3">
             <p className="text-3xl font-semibold text-burgundy-900">{rm(product.price_sen)}</p>

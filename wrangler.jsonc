@@ -14,7 +14,7 @@
       "binding": "DB",
       "database_name": "uniten-hoodie",
       // Replace with the real id from `wrangler d1 create uniten-hoodie` before deploying.
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "4ac385d9-f051-45d8-b863-d1c08849f4f4",
       "migrations_dir": "migrations"
     }
   ],

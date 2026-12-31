@@ -544,14 +544,14 @@ function HeroHoodie({ theme }: { theme: Theme }) {
     >
       <div className="relative w-[82vw] max-w-[600px]">
         {/* Depth layers, back to front: outline word, solid word, hoodie. */}
-        <div className="hero-back pointer-events-none absolute left-1/2 -ml-[50vw] w-[100vw] top-[-62%] md:top-[-58%] flex justify-center will-change-transform">
+        <div className="hero-back pointer-events-none absolute left-1/2 -ml-[50vw] w-[100vw] top-[-62%] md:top-[-44%] flex justify-center will-change-transform">
           <div className="hb-tilt will-change-transform">
             <p ref={back} aria-hidden className="display whitespace-nowrap text-[46vw] md:text-[34vw] select-none" style={{ color: "transparent", WebkitTextStroke: "2px rgba(241,228,200,.28)" }}>
               UNITEN
             </p>
           </div>
         </div>
-        <div className="hero-word pointer-events-none absolute left-1/2 -ml-[50vw] w-[100vw] top-[-6%] md:top-[-16%] flex justify-center will-change-transform">
+        <div className="hero-word pointer-events-none absolute left-1/2 -ml-[50vw] w-[100vw] top-[-6%] md:top-[-9%] flex justify-center will-change-transform">
           <div className="hw-tilt will-change-transform">
             <h1 ref={word} className="display whitespace-nowrap text-[30vw] md:text-[23vw] text-ivory select-none [text-shadow:0_20px_60px_rgba(0,0,0,.25)]">
               {"UNITEN".split("").map((c, i) => (

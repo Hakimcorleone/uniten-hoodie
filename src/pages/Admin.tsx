@@ -101,7 +101,8 @@ function Orders() {
   };
   return (
     <div>
-      <div className="flex gap-2 mb-4">
+      <div className="flex flex-wrap gap-2 mb-4 items-center">
+        <a href="/api/admin/buyers.csv" className="text-sm px-3 py-1.5 rounded-full bg-burgundy text-ivory mr-2">Export buyers (CSV)</a>
         {["", "paid", "shipped", "pending", "failed", "cancelled"].map((f) => (
           <button key={f} onClick={() => setFilter(f)} className={`text-sm px-3 py-1.5 rounded-full border ${filter === f ? "bg-ink text-white border-ink" : "border-black/10"}`}>
             {f || "All"}
@@ -120,7 +121,7 @@ function Orders() {
                 <td className="p-4"><p className="font-semibold">{o.number}</p><p className="text-xs text-neutral-500">{date(o.created_at)}</p></td>
                 <td className="p-4">
                   <p>{o.name}</p>
-                  <p className="text-xs text-neutral-500">{o.email} · {o.phone}</p>
+                  <p className="text-xs text-neutral-500">{o.email} · {o.phone} {o.marketing_opt_in ? <span className="text-green-700">· offers OK</span> : null}</p>
                   <p className="text-xs text-neutral-500">{o.address1}{o.address2 ? `, ${o.address2}` : ""}, {o.postcode} {o.city}, {o.state}</p>
                 </td>
                 <td className="p-4">{o.items.map((i: any, k: number) => <p key={k}>{i.qty}× {i.pieces > 1 ? `${i.pieces}-pack ` : ""}{i.size}</p>)}</td>
@@ -286,6 +287,7 @@ function Settings() {
       <div><label className="label">Referral window (days)</label><input className="field" type="number" value={s.referral_days} onChange={(e) => setS({ ...s, referral_days: Number(e.target.value) })} /></div>
       <div className="grid grid-cols-2 gap-3">
         <div><label className="label">Delivery fee (RM)</label><input className="field" type="number" step="0.01" value={s.shipping_sen / 100} onChange={(e) => setS({ ...s, shipping_sen: Math.round(Number(e.target.value) * 100) })} /></div>
+        <div className="col-span-2"><label className="label">Delivery note (shown at checkout)</label><input className="field" value={s.delivery_note || ""} onChange={(e) => setS({ ...s, delivery_note: e.target.value })} /></div>
         <div><label className="label">Free delivery from (RM)</label><input className="field" type="number" step="0.01" value={s.free_shipping_min_sen / 100} onChange={(e) => setS({ ...s, free_shipping_min_sen: Math.round(Number(e.target.value) * 100) })} /></div>
       </div>
       <div className="pt-4 border-t border-black/10 space-y-3">

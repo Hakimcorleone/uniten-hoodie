@@ -61,7 +61,7 @@ export default function BagDrawer() {
         {cart.length > 0 && (
           <div className="p-6 border-t border-black/5 space-y-4">
             <div className="flex justify-between font-semibold"><span>Subtotal</span><span>{rm(subtotal)}</span></div>
-            <p className="text-xs text-neutral-500">Delivery is worked out at checkout. Free over RM200.</p>
+            <p className="text-xs text-neutral-500">Free delivery. Collect from our agent.</p>
             <Link to="/checkout" onClick={() => setBagOpen(false)} className="btn btn-dark w-full">Checkout</Link>
           </div>
         )}

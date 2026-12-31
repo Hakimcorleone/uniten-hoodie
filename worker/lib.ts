@@ -85,6 +85,7 @@ export async function getSettings(db: D1Database) {
     preorder_target: Number(map.preorder_target ?? 500),
     preorder_close_at: Number(map.preorder_close_at ?? 0),
     preorder_delivery_text: map.preorder_delivery_text ?? "",
+    delivery_note: map.delivery_note ?? "Free. Collect from our agent.",
     packages: parsePackages(map.packages),
   };
 }

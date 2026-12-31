@@ -86,6 +86,7 @@ app.get("/config", async (c) => {
     free_shipping_min_sen: s.free_shipping_min_sen,
     commission_per_unit_sen: s.commission_per_unit_sen,
     packages: s.packages,
+    delivery_note: s.delivery_note,
     preorder: s.preorder_enabled
       ? {
           target: s.preorder_target,
@@ -200,6 +201,7 @@ type CheckoutBody = {
     postcode?: string;
     state?: string;
   };
+  marketingOptIn?: boolean;
 };
 
 app.post("/orders", async (c) => {
@@ -281,8 +283,8 @@ app.post("/orders", async (c) => {
   const stmts = [
     c.env.DB.prepare(
       `INSERT INTO orders (id, number, token, user_id, affiliate_id, email, name, phone, address1, address2, city, postcode, state,
-        subtotal_sen, shipping_sen, total_sen, status, payment_provider, created_at)
-       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?, 'pending', ?, ?)`,
+        subtotal_sen, shipping_sen, total_sen, status, payment_provider, created_at, marketing_opt_in)
+       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?, 'pending', ?, ?, ?)`,
     ).bind(
       order.id,
       order.number,
@@ -302,6 +304,7 @@ app.post("/orders", async (c) => {
       total,
       mode,
       now(),
+      b.marketingOptIn === true ? 1 : 0,
     ),
     ...lines.map((l) =>
       c.env.DB.prepare(
@@ -658,12 +661,41 @@ admin.patch("/affiliates/:id", async (c) => {
   return c.json({ ok: true });
 });
 
+// Buyer list for follow-up. Only people who ticked the offers box may get marketing.
+admin.get("/buyers.csv", async (c) => {
+  const { results } = await c.env.DB.prepare(
+    `SELECT email,
+       (SELECT name FROM orders o2 WHERE o2.email = o.email ORDER BY created_at DESC LIMIT 1) AS name,
+       (SELECT phone FROM orders o2 WHERE o2.email = o.email ORDER BY created_at DESC LIMIT 1) AS phone,
+       (SELECT address1 || COALESCE(', ' || address2, '') || ', ' || postcode || ' ' || city || ', ' || state FROM orders o2 WHERE o2.email = o.email ORDER BY created_at DESC LIMIT 1) AS address,
+       MAX(marketing_opt_in) AS opted_in,
+       SUM(CASE WHEN status IN ('paid','shipped') THEN 1 ELSE 0 END) AS paid_orders,
+       MAX(created_at) AS last_order
+     FROM orders o GROUP BY email ORDER BY last_order DESC`,
+  ).all<Record<string, string | number | null>>();
+  const cols = ["name", "email", "phone", "address", "opted_in", "paid_orders", "last_order"];
+  const esc = (v: unknown) => {
+    let t = v === null || v === undefined ? "" : String(v);
+    if (/^[=+\-@]/.test(t)) t = "'" + t; // stop spreadsheet formulas
+    return `"${t.replace(/"/g, '""')}"`;
+  };
+  const rows = results.map((r) =>
+    cols
+      .map((k) => (k === "opted_in" ? (r[k] ? "yes" : "no") : k === "last_order" ? new Date(Number(r[k])).toISOString().slice(0, 10) : r[k]))
+      .map(esc)
+      .join(","),
+  );
+  return new Response([cols.join(","), ...rows].join("\n"), {
+    headers: { "content-type": "text/csv; charset=utf-8", "content-disposition": 'attachment; filename="buyers.csv"' },
+  });
+});
+
 admin.get("/settings", async (c) => c.json({ settings: await getSettings(c.env.DB) }));
 
 admin.patch("/settings", async (c) => {
   const b = await c.req.json<Record<string, number | string | unknown[]>>();
   const numKeys = ["commission_per_unit_sen", "shipping_sen", "free_shipping_min_sen", "referral_days", "preorder_enabled", "preorder_target", "preorder_close_at"];
-  const textKeys = ["preorder_delivery_text"];
+  const textKeys = ["preorder_delivery_text", "delivery_note"];
   const upsert = (k: string, v: string) =>
     c.env.DB.prepare("INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").bind(k, v);
   const packStmts: D1PreparedStatement[] = [];

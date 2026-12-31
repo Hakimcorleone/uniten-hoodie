@@ -51,7 +51,7 @@ export default function ProductPage() {
           <div className="mt-8"><BundleBuilder product={product} /></div>
 
           <div className="mt-8 grid grid-cols-3 gap-3 text-xs text-neutral-600">
-            <div className="card p-4 flex flex-col gap-2"><Truck size={18} className="text-burgundy" />Free delivery over RM200</div>
+            <div className="card p-4 flex flex-col gap-2"><Truck size={18} className="text-burgundy" />Free delivery, collect from agent</div>
             <div className="card p-4 flex flex-col gap-2"><ShieldCheck size={18} className="text-burgundy" />Secure FPX and card</div>
             <div className="card p-4 flex flex-col gap-2"><RotateCcw size={18} className="text-burgundy" />Size exchange help</div>
           </div>

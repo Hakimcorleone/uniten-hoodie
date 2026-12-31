@@ -8,7 +8,7 @@ export default function Footer() {
         <div className="mt-10 grid gap-10 md:grid-cols-4 text-sm">
           <div className="md:col-span-2 max-w-sm">
             <p className="text-ivory font-semibold">UNITEN Hoodie</p>
-            <p className="mt-2">Heavyweight campus fleece. Made in small batches. Delivery across Malaysia.</p>
+            <p className="mt-2">Heavyweight campus fleece. Made in small batches. Free delivery through our agents.</p>
           </div>
           <div className="flex flex-col gap-2">
             <p className="text-ivory font-semibold mb-1">Shop</p>

@@ -236,7 +236,7 @@ function Products() {
   }
   return (
     <div className="space-y-4">
-      <button className="btn btn-dark" onClick={() => setEdit({ name: "", price_sen: 9700, images: [], sizes: ["S", "M", "L", "XL", "XXL"], colours: [], active: true })}>Add product</button>
+      <button className="btn btn-dark" onClick={() => setEdit({ name: "", price_sen: 11900, images: [], sizes: ["S", "M", "L", "XL", "XXL"], colours: [], active: true })}>Add product</button>
       <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
         {list.map((p) => (
           <div key={p.id} className="card p-4 flex gap-4">

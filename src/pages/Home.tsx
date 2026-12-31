@@ -263,7 +263,7 @@ export default function Home() {
           ))}
           <div className="h-panel relative h-full w-[100vw] md:w-[60vw] shrink-0 bg-paper text-burgundy-900 flex flex-col justify-center p-8 md:p-16">
             <p className="text-xs uppercase tracking-[0.3em] text-burgundy/70">Ready when you are</p>
-            <h3 className="display text-[15vw] md:text-[8vw] mt-4">Yours from<br />{rm(product?.price_sen ?? 9700)}.</h3>
+            <h3 className="display text-[15vw] md:text-[8vw] mt-4">Yours from<br />{rm(product?.price_sen ?? 11900)}.</h3>
             <Link to="/product/uniten-varsity-hoodie" className="btn btn-dark mt-8 self-start">
               Get yours <ArrowRight size={16} />
             </Link>

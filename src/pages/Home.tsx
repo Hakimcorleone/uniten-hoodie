@@ -44,12 +44,14 @@ export default function Home() {
       const intro = gsap.timeline({ defaults: { ease: "expo.out" } });
       intro
         .from(".hero-char", { yPercent: 115, duration: 1.4, stagger: 0.06 })
+        .from(".hero-back", { opacity: 0, scale: 1.15, duration: 2 }, 0.1)
         .from(".hero-img", { y: 120, scale: 0.85, opacity: 0, duration: 1.6 }, 0.25)
         .from(".hero-meta > *", { y: 24, opacity: 0, duration: 1, stagger: 0.08 }, 0.7);
 
       // ---- Hero scroll
       gsap.timeline({ scrollTrigger: { trigger: ".hero", start: "top top", end: "bottom top", scrub: 0.5 } })
-        .to(".hero-word", { yPercent: -35, scale: 1.08, ease: "none" }, 0)
+        .to(".hero-back", { yPercent: -18, ease: "none" }, 0)
+        .to(".hero-word", { yPercent: -60, scale: 1.06, ease: "none" }, 0)
         .to(".hero-img", { yPercent: 18, scale: 0.86, rotate: -4, ease: "none" }, 0)
         .to(".hero-meta", { opacity: 0, y: -40, ease: "none" }, 0);
 
@@ -148,13 +150,6 @@ export default function Home() {
       <section className="hero relative h-[100svh] min-h-[620px] text-ivory overflow-hidden grain">
         <div className="absolute inset-0" style={{ background: HERO_BG.burgundy }} />
         <div className={`hero-bg-navy absolute inset-0 will-change-[opacity] transition-opacity duration-700 ease-out ${theme === "navy" ? "opacity-100" : "opacity-0"}`} style={{ background: HERO_BG.navy }} />
-        <h1 className="hero-word will-change-transform display absolute inset-x-0 top-[13vh] md:top-[9vh] text-center text-[27vw] md:text-[23vw] text-ivory/95 select-none">
-          {"UNITEN".split("").map((c, i) => (
-            <span key={i} className="inline-block overflow-hidden align-top">
-              <span className="hero-char inline-block">{c}</span>
-            </span>
-          ))}
-        </h1>
         <HeroHoodie theme={theme} />
         <div className="hero-meta absolute inset-x-0 bottom-0 mx-auto max-w-7xl px-5 md:px-8 pb-6 md:pb-10 flex flex-col md:flex-row md:items-end justify-between gap-5">
           <div>
@@ -382,6 +377,8 @@ let heroGo: ((t: Theme) => void) | null = null;
 function HeroHoodie({ theme }: { theme: Theme }) {
   const imgs = useRef<(HTMLImageElement | null)[]>([]);
   const zone = useRef<HTMLDivElement>(null);
+  const word = useRef<HTMLHeadingElement>(null);
+  const back = useRef<HTMLParagraphElement>(null);
   const themeRef = useRef(theme);
   themeRef.current = theme;
   const tween = useRef<gsap.core.Tween | null>(null);
@@ -406,10 +403,14 @@ function HeroHoodie({ theme }: { theme: Theme }) {
     nxt.style.transform = `translate3d(${-d * (1 - p) * w}px,0,0) rotate(${-d * (1 - p) * 9}deg) scale(${0.9 + 0.1 * p})`;
     nxt.style.opacity = String(p);
     if (bg) bg.style.opacity = String(themeRef.current === "navy" ? 1 - p : p);
+    // Text layers slide a little the other way and settle back: depth while swiping.
+    const bump = Math.sin(p * Math.PI) * d;
+    if (word.current) word.current.style.transform = `translate3d(${-bump * 28}px,0,0)`;
+    if (back.current) back.current.style.transform = `translate3d(${-bump * 12}px,0,0)`;
   };
   // Hand control back to the classes once React shows the new colour, with no flash.
   const release = () => {
-    const all = [...imgs.current, document.querySelector<HTMLElement>(".hero-bg-navy")];
+    const all = [...imgs.current, document.querySelector<HTMLElement>(".hero-bg-navy"), word.current, back.current];
     for (const el of all) if (el) { el.style.transition = "none"; el.style.transform = ""; el.style.opacity = ""; }
     requestAnimationFrame(() => requestAnimationFrame(() => { for (const el of all) if (el) el.style.transition = ""; }));
   };
@@ -432,6 +433,48 @@ function HeroHoodie({ theme }: { theme: Theme }) {
       },
     });
   };
+
+  // Pointer and phone-tilt parallax. Each layer moves by a different amount, eased by GSAP.
+  useEffect(() => {
+    if (reduce()) return;
+    const mk = (sel: string) => ({
+      x: gsap.quickTo(sel, "x", { duration: 0.9, ease: "power3.out" }),
+      y: gsap.quickTo(sel, "y", { duration: 0.9, ease: "power3.out" }),
+    });
+    const L = [
+      { q: mk(".hb-tilt"), k: -10 },
+      { q: mk(".hw-tilt"), k: -22 },
+      { q: mk(".hh-tilt"), k: 26 },
+    ];
+    const rot = gsap.quickTo(".hh-tilt", "rotation", { duration: 0.9, ease: "power3.out" });
+    const go = (nx: number, ny: number) => {
+      for (const l of L) {
+        l.q.x(nx * l.k);
+        l.q.y(ny * l.k * 0.6);
+      }
+      rot(nx * 3);
+    };
+    const onMouse = (e: PointerEvent) => {
+      if (e.pointerType !== "mouse" || window.scrollY > window.innerHeight) return;
+      go((e.clientX / window.innerWidth) * 2 - 1, (e.clientY / window.innerHeight) * 2 - 1);
+    };
+    let base: number | null = null;
+    const onTilt = (e: DeviceOrientationEvent) => {
+      if (e.gamma == null || e.beta == null || window.scrollY > window.innerHeight) return;
+      if (base === null) base = e.beta;
+      const clamp = (v: number) => Math.max(-1, Math.min(1, v));
+      go(clamp(e.gamma / 25), clamp((e.beta - base) / 25));
+    };
+    window.addEventListener("pointermove", onMouse, { passive: true });
+    // Phones that give tilt without asking (Android). iPhone needs a permission prompt, so it is skipped.
+    const DOE = (window as any).DeviceOrientationEvent;
+    const tilt = DOE && typeof DOE.requestPermission !== "function";
+    if (tilt) window.addEventListener("deviceorientation", onTilt, { passive: true });
+    return () => {
+      window.removeEventListener("pointermove", onMouse);
+      if (tilt) window.removeEventListener("deviceorientation", onTilt);
+    };
+  }, []);
 
   useEffect(() => {
     heroGo = (t) => {
@@ -499,8 +542,29 @@ function HeroHoodie({ theme }: { theme: Theme }) {
         }
       }}
     >
-      <div className="float">
-        <div onClick={() => heroGo?.(theme === "navy" ? "burgundy" : "navy")} className="hero-img cursor-pointer relative w-[82vw] max-w-[600px] drop-shadow-[0_40px_60px_rgba(0,0,0,.55)] will-change-transform">
+      <div className="relative w-[82vw] max-w-[600px]">
+        {/* Depth layers, back to front: outline word, solid word, hoodie. */}
+        <div className="hero-back pointer-events-none absolute left-1/2 -ml-[50vw] w-[100vw] top-[-34%] md:top-[-40%] flex justify-center will-change-transform">
+          <div className="hb-tilt will-change-transform">
+            <p ref={back} aria-hidden className="display outline-text whitespace-nowrap text-[46vw] md:text-[34vw] text-ivory/[0.14] select-none">
+              UNITEN
+            </p>
+          </div>
+        </div>
+        <div className="hero-word pointer-events-none absolute left-1/2 -ml-[50vw] w-[100vw] top-[-6%] md:top-[-16%] flex justify-center will-change-transform">
+          <div className="hw-tilt will-change-transform">
+            <h1 ref={word} className="display whitespace-nowrap text-[30vw] md:text-[23vw] text-ivory select-none [text-shadow:0_20px_60px_rgba(0,0,0,.25)]">
+              {"UNITEN".split("").map((c, i) => (
+                <span key={i} className="inline-block overflow-hidden align-top">
+                  <span className="hero-char inline-block">{c}</span>
+                </span>
+              ))}
+            </h1>
+          </div>
+        </div>
+      <div className="float relative">
+        <div className="hh-tilt will-change-transform">
+        <div onClick={() => heroGo?.(theme === "navy" ? "burgundy" : "navy")} className="hero-img cursor-pointer relative w-full drop-shadow-[0_40px_60px_rgba(0,0,0,.55)] will-change-transform">
           {THEMES.map((t, i) => (
             <img
               key={t}
@@ -516,6 +580,8 @@ function HeroHoodie({ theme }: { theme: Theme }) {
             />
           ))}
         </div>
+        </div>
+      </div>
       </div>
     </div>
   );

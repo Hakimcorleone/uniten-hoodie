@@ -1,0 +1,28 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "uniten-hoodie",
+  "main": "worker/index.ts",
+  "compatibility_date": "2025-12-01",
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "uniten-hoodie",
+      // Replace with the real id from `wrangler d1 create uniten-hoodie` before deploying.
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "vars": {
+    // "demo" uses a fake payment page. Set to "toyyibpay" and add the secrets below to take real payments.
+    "PAYMENT_MODE": "demo",
+    // Sandbox. Change to https://toyyibpay.com only when going live.
+    "TOYYIBPAY_BASE_URL": "https://dev.toyyibpay.com"
+  }
+  // Secrets (set with `wrangler secret put`): TOYYIBPAY_SECRET_KEY, TOYYIBPAY_CATEGORY_CODE, ADMIN_EMAILS, APP_URL
+}

@@ -44,14 +44,12 @@ export default function Home() {
       const intro = gsap.timeline({ defaults: { ease: "expo.out" } });
       intro
         .from(".hero-char", { yPercent: 115, duration: 1.4, stagger: 0.06 })
-        .from(".hero-back", { opacity: 0, scale: 1.15, duration: 2 }, 0.1)
         .from(".hero-img", { y: 120, scale: 0.85, opacity: 0, duration: 1.6 }, 0.25)
         .from(".hero-meta > *", { y: 24, opacity: 0, duration: 1, stagger: 0.08 }, 0.7);
 
       // ---- Hero scroll
       gsap.timeline({ scrollTrigger: { trigger: ".hero", start: "top top", end: "bottom top", scrub: 0.5 } })
-        .to(".hero-back", { yPercent: -18, ease: "none" }, 0)
-        .to(".hero-word", { yPercent: -60, scale: 1.06, ease: "none" }, 0)
+        .to(".hero-word", { yPercent: -45, ease: "none" }, 0)
         .to(".hero-img", { yPercent: 18, scale: 0.86, rotate: -4, ease: "none" }, 0)
         .to(".hero-meta", { opacity: 0, y: -40, ease: "none" }, 0);
 
@@ -378,7 +376,6 @@ function HeroHoodie({ theme }: { theme: Theme }) {
   const imgs = useRef<(HTMLImageElement | null)[]>([]);
   const zone = useRef<HTMLDivElement>(null);
   const word = useRef<HTMLHeadingElement>(null);
-  const back = useRef<HTMLParagraphElement>(null);
   const themeRef = useRef(theme);
   themeRef.current = theme;
   const tween = useRef<gsap.core.Tween | null>(null);
@@ -389,7 +386,6 @@ function HeroHoodie({ theme }: { theme: Theme }) {
     const cur = THEMES.indexOf(themeRef.current);
     return { cur: imgs.current[cur], nxt: imgs.current[1 - cur], bg: document.querySelector<HTMLElement>(".hero-bg-navy") };
   };
-  const span = () => Math.min(window.innerWidth, 720);
   const hold = () => {
     const { cur, nxt, bg } = els();
     for (const el of [cur, nxt, bg]) if (el) el.style.transition = "none";
@@ -397,20 +393,18 @@ function HeroHoodie({ theme }: { theme: Theme }) {
   const apply = (p: number, d: number) => {
     const { cur, nxt, bg } = els();
     if (!cur || !nxt) return;
-    const w = span() * 0.55;
-    cur.style.transform = `translate3d(${d * p * w}px,0,0) rotate(${d * p * 9}deg) scale(${1 - 0.1 * p})`;
-    cur.style.opacity = String(1 - p);
-    nxt.style.transform = `translate3d(${-d * (1 - p) * w}px,0,0) rotate(${-d * (1 - p) * 9}deg) scale(${0.9 + 0.1 * p})`;
-    nxt.style.opacity = String(p);
+    // Like a carousel: the photo slides out to one side as the other slides in from the far side.
+    // Both stay solid (no see-through crossfade); only the background fades.
+    const w = window.innerWidth;
+    cur.style.transform = `translate3d(${d * p * w}px,0,0) scale(${1 - 0.06 * p})`;
+    cur.style.opacity = "1";
+    nxt.style.transform = `translate3d(${-d * (1 - p) * w}px,0,0) scale(${0.94 + 0.06 * p})`;
+    nxt.style.opacity = "1";
     if (bg) bg.style.opacity = String(themeRef.current === "navy" ? 1 - p : p);
-    // Text layers slide a little the other way and settle back: depth while swiping.
-    const bump = Math.sin(p * Math.PI) * d;
-    if (word.current) word.current.style.transform = `translate3d(${-bump * 28}px,0,0)`;
-    if (back.current) back.current.style.transform = `translate3d(${-bump * 12}px,0,0)`;
   };
   // Hand control back to the classes once React shows the new colour, with no flash.
   const release = () => {
-    const all = [...imgs.current, document.querySelector<HTMLElement>(".hero-bg-navy"), word.current, back.current];
+    const all = [...imgs.current, document.querySelector<HTMLElement>(".hero-bg-navy")];
     for (const el of all) if (el) { el.style.transition = "none"; el.style.transform = ""; el.style.opacity = ""; }
     requestAnimationFrame(() => requestAnimationFrame(() => { for (const el of all) if (el) el.style.transition = ""; }));
   };
@@ -421,8 +415,8 @@ function HeroHoodie({ theme }: { theme: Theme }) {
     const left = commit ? 1 - from : from;
     tween.current = gsap.to(o, {
       p: commit ? 1 : 0,
-      duration: Math.max(0.28, Math.min(0.7, left * 0.75 - Math.min(Math.abs(v), 2) * 0.08)),
-      ease: commit ? "power3.out" : "back.out(1.4)",
+      duration: Math.max(0.35, Math.min(0.75, left * 0.8 - Math.min(Math.abs(v), 2) * 0.1)),
+      ease: "expo.out",
       onUpdate: () => apply(o.p, d),
       onComplete: () => {
         tween.current = null;
@@ -442,7 +436,6 @@ function HeroHoodie({ theme }: { theme: Theme }) {
       y: gsap.quickTo(sel, "y", { duration: 0.9, ease: "power3.out" }),
     });
     const L = [
-      { q: mk(".hb-tilt"), k: -10 },
       { q: mk(".hw-tilt"), k: -22 },
       { q: mk(".hh-tilt"), k: 26 },
     ];
@@ -509,7 +502,7 @@ function HeroHoodie({ theme }: { theme: Theme }) {
     g.lt = e.timeStamp;
     g.d = dx < 0 ? -1 : 1;
     // Follows the finger 1:1 at first, then resists a little near the end.
-    const raw = Math.abs(dx) / (span() * 0.6);
+    const raw = Math.abs(dx) / window.innerWidth;
     g.p = raw < 0.8 ? raw : 0.8 + (1 - Math.exp(-(raw - 0.8) * 4)) * 0.2;
     apply(g.p, g.d);
   };
@@ -543,28 +536,29 @@ function HeroHoodie({ theme }: { theme: Theme }) {
       }}
     >
       <div className="relative w-[82vw] max-w-[600px]">
-        {/* Depth layers, back to front: outline word, solid word, hoodie. */}
-        <div className="hero-back pointer-events-none absolute left-1/2 -ml-[50vw] w-[100vw] top-[-62%] md:top-[-44%] flex justify-center will-change-transform">
-          <div className="hb-tilt will-change-transform">
-            <p ref={back} aria-hidden className="display whitespace-nowrap text-[46vw] md:text-[34vw] select-none" style={{ color: "transparent", WebkitTextStroke: "2px rgba(241,228,200,.28)" }}>
-              UNITEN
-            </p>
-          </div>
-        </div>
+        {/* Depth: the word sits behind the hoodie. */}
         <div className="hero-word pointer-events-none absolute left-1/2 -ml-[50vw] w-[100vw] top-[-6%] md:top-[-9%] flex justify-center will-change-transform">
           <div className="hw-tilt will-change-transform">
-            <h1 ref={word} className="display whitespace-nowrap text-[30vw] md:text-[23vw] text-ivory select-none [text-shadow:0_20px_60px_rgba(0,0,0,.25)]">
-              {"UNITEN".split("").map((c, i) => (
-                <span key={i} className="inline-block overflow-hidden align-top">
-                  <span className="hero-char inline-block">{c}</span>
-                </span>
-              ))}
+            <h1 ref={word} className="display whitespace-nowrap text-[30vw] md:text-[23vw] text-ivory select-none">
+              {"UNITEN".split("").map((c, i, a) => {
+                // Gentle varsity arch: outer letters sit lower and lean out.
+                const k = i - (a.length - 1) / 2;
+                return (
+                  <span
+                    key={i}
+                    className="inline-block overflow-hidden align-top"
+                    style={{ transform: `translateY(${(k * k * 0.022).toFixed(3)}em) rotate(${(k * 2.6).toFixed(2)}deg)`, transformOrigin: "50% 100%" }}
+                  >
+                    <span className="hero-char inline-block">{c}</span>
+                  </span>
+                );
+              })}
             </h1>
           </div>
         </div>
       <div className="float relative">
         <div className="hh-tilt will-change-transform">
-        <div onClick={() => heroGo?.(theme === "navy" ? "burgundy" : "navy")} className="hero-img cursor-pointer relative w-full drop-shadow-[0_40px_60px_rgba(0,0,0,.55)] will-change-transform">
+        <div onClick={() => heroGo?.(theme === "navy" ? "burgundy" : "navy")} className="hero-img cursor-pointer relative w-full will-change-transform">
           {THEMES.map((t, i) => (
             <img
               key={t}
@@ -574,8 +568,8 @@ function HeroHoodie({ theme }: { theme: Theme }) {
               aria-hidden={i !== 0}
               fetchPriority={t === theme ? "high" : "low"}
               draggable={false}
-              className={`xfade w-full will-change-transform ${i ? "absolute inset-0" : "relative"} ${
-                t === theme ? "opacity-100 scale-100 rotate-0" : `opacity-0 scale-90 ${t === "navy" ? "rotate-6" : "-rotate-6"}`
+              className={`xfade w-full will-change-transform drop-shadow-[0_40px_50px_rgba(0,0,0,.5)] ${i ? "absolute inset-0" : "relative"} ${
+                t === theme ? "opacity-100 scale-100" : "opacity-0 scale-95"
               }`}
             />
           ))}

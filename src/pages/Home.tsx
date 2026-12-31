@@ -147,7 +147,7 @@ export default function Home() {
       {/* HERO */}
       <section className="hero relative h-[100svh] min-h-[620px] text-ivory overflow-hidden grain">
         <div className="absolute inset-0" style={{ background: HERO_BG.burgundy }} />
-        <div className="hero-bg-navy absolute inset-0 will-change-[opacity] transition-opacity duration-700 ease-out" style={{ background: HERO_BG.navy, opacity: theme === "navy" ? 1 : 0 }} />
+        <div className={`hero-bg-navy absolute inset-0 will-change-[opacity] transition-opacity duration-700 ease-out ${theme === "navy" ? "opacity-100" : "opacity-0"}`} style={{ background: HERO_BG.navy }} />
         <h1 className="hero-word will-change-transform display absolute inset-x-0 top-[13vh] md:top-[9vh] text-center text-[27vw] md:text-[23vw] text-ivory/95 select-none">
           {"UNITEN".split("").map((c, i) => (
             <span key={i} className="inline-block overflow-hidden align-top">

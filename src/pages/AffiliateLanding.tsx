@@ -1,8 +1,11 @@
 import { Link } from "react-router";
 import { useStore } from "../lib/store";
+import { useConfig } from "../lib/useConfig";
+import { rm } from "../lib/format";
 
 export default function AffiliateLanding() {
   const { me } = useStore();
+  const per = rm(useConfig()?.commission_per_unit_sen ?? 1000);
   return (
     <div>
       <section className="relative bg-burgundy-900 text-ivory pt-36 pb-24 overflow-hidden grain">
@@ -10,7 +13,7 @@ export default function AffiliateLanding() {
         <div className="relative mx-auto max-w-7xl px-5 md:px-8">
           <p className="text-xs uppercase tracking-[0.3em] text-ivory/60 fade-up">Affiliate program</p>
           <h1 className="display text-7xl md:text-9xl mt-4 fade-up">Share.<br />Earn.<br />Repeat.</h1>
-          <p className="mt-6 max-w-md text-ivory/75 fade-up">Get 10% of every hoodie sold through your link. Free to join. Track clicks, sales and commission in your dashboard.</p>
+          <p className="mt-6 max-w-md text-ivory/75 fade-up">Get {per} for every hoodie sold through your link. Free to join. Track clicks, sales and commission in your dashboard.</p>
           <Link to={me.user ? "/account" : "/register?next=/account"} className="btn btn-ivory mt-10 fade-up">
             {me.user ? "Go to my dashboard" : "Join free"}
           </Link>

@@ -22,7 +22,7 @@ Online shop for the UNITEN Varsity Hoodie, with an affiliate program and FPX/car
 
 1. Any registered user taps **Get my affiliate link** and gets a code, e.g. `AINA7WX`.
 2. Their link is `https://<site>/?ref=AINA7WX`. A click sets a cookie for 30 days (change in admin settings).
-3. When a buyer pays, the order is linked to that affiliate and a commission is recorded (10% of the item subtotal, change in admin settings).
+3. When a buyer pays, the order is linked to that affiliate and a commission is recorded (flat RM10 per hoodie, change in admin settings).
 4. Self-referral does not count. Cancelled orders void the commission.
 5. Admin pays affiliates outside the app (bank transfer / DuitNow) and taps **Mark as paid** to record it.
 

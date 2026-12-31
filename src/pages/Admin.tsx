@@ -218,7 +218,7 @@ function Products() {
   }
   return (
     <div className="space-y-4">
-      <button className="btn btn-dark" onClick={() => setEdit({ name: "", price_sen: 8900, images: [], sizes: ["S", "M", "L", "XL"], active: true })}>Add product</button>
+      <button className="btn btn-dark" onClick={() => setEdit({ name: "", price_sen: 8900, images: [], sizes: ["S", "M", "L", "XL", "XXL"], active: true })}>Add product</button>
       <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
         {list.map((p) => (
           <div key={p.id} className="card p-4 flex gap-4">
@@ -246,7 +246,7 @@ function Products() {
               <label className="label">Image links (one per line, first is main)</label>
               <textarea className="field min-h-24 font-mono text-xs" value={Array.isArray(edit.images) ? edit.images.join("\n") : (edit.images as any)} onChange={(e) => setEdit({ ...edit, images: e.target.value as any })} />
             </div>
-            <div><label className="label">Sizes (comma separated)</label><input className="field" value={Array.isArray(edit.sizes) ? edit.sizes.join(", ") : (edit.sizes as any)} onChange={(e) => setEdit({ ...edit, sizes: e.target.value as any })} /></div>
+            <div><label className="label">Sizes (comma separated, max 5)</label><input className="field" value={Array.isArray(edit.sizes) ? edit.sizes.join(", ") : (edit.sizes as any)} onChange={(e) => setEdit({ ...edit, sizes: e.target.value as any })} /></div>
             <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={edit.active !== false} onChange={(e) => setEdit({ ...edit, active: e.target.checked })} /> Show in shop</label>
             <div className="flex gap-2 pt-2">
               <button className="btn btn-dark" onClick={save}>Save</button>
@@ -268,7 +268,7 @@ function Settings() {
   if (!s) return null;
   return (
     <div className="card p-6 max-w-lg space-y-4">
-      <div><label className="label">Affiliate commission (%)</label><input className="field" type="number" step="0.5" value={s.commission_rate_bp / 100} onChange={(e) => setS({ ...s, commission_rate_bp: Math.round(Number(e.target.value) * 100) })} /></div>
+      <div><label className="label">Affiliate commission per hoodie (RM)</label><input className="field" type="number" step="0.5" value={s.commission_per_unit_sen / 100} onChange={(e) => setS({ ...s, commission_per_unit_sen: Math.round(Number(e.target.value) * 100) })} /></div>
       <div><label className="label">Referral window (days)</label><input className="field" type="number" value={s.referral_days} onChange={(e) => setS({ ...s, referral_days: Number(e.target.value) })} /></div>
       <div className="grid grid-cols-2 gap-3">
         <div><label className="label">Delivery fee (RM)</label><input className="field" type="number" step="0.01" value={s.shipping_sen / 100} onChange={(e) => setS({ ...s, shipping_sen: Math.round(Number(e.target.value) * 100) })} /></div>

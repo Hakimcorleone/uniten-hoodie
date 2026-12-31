@@ -1,6 +1,6 @@
 export default function SizePicker({ sizes, value, onChange, dark }: { sizes: string[]; value: string; onChange: (s: string) => void; dark?: boolean }) {
   return (
-    <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
+    <div className="grid grid-cols-5 gap-2">
       {sizes.map((s) => {
         const on = s === value;
         return (

@@ -291,7 +291,7 @@ export default function Home() {
             {[
               { v: 300, u: "GSM", l: "Cotton/poly fleece, 280–320 GSM" },
               { v: 30, u: "cm", l: "Ivory arch across the chest" },
-              { v: 6, u: "sizes", l: "XS to 2XL, relaxed unisex fit" },
+              { v: 5, u: "sizes", l: "S to XXL, relaxed unisex fit" },
               { v: 0, u: "print", l: "On the back. Clean and plain." },
             ].map((s) => (
               <div key={s.l} className="reveal card p-6 md:p-8">
@@ -314,9 +314,9 @@ export default function Home() {
         <div className="mx-auto max-w-7xl px-5 md:px-8 grid md:grid-cols-2 gap-12 items-center">
           <div>
             <p className="reveal text-xs uppercase tracking-[0.3em] text-ivory/60">Affiliate program</p>
-            <h2 className="reveal display text-6xl md:text-8xl mt-3">Share it.<br />Earn 10%.</h2>
+            <h2 className="reveal display text-6xl md:text-8xl mt-3">Share it.<br />Earn {rm(cfg?.commission_per_unit_sen ?? 1000)}<span className="text-ivory/50 text-4xl md:text-6xl">/pc</span>.</h2>
             <p className="reveal mt-6 max-w-md text-ivory/75">
-              Sign up free, get your own link, and earn commission on every hoodie your friends buy. Track every click and sale live.
+              Sign up free, get your own link, and earn a flat commission on every hoodie your friends buy. Track every click and sale live.
             </p>
             <div className="reveal mt-8 flex gap-3">
               <Link to="/affiliate" className="btn btn-ivory">Become an affiliate</Link>

@@ -7,7 +7,7 @@ import { rm, rm2, date } from "../lib/format";
 
 type Aff = {
   affiliate: { id: string; code: string; payout_details: string | null } | null;
-  rate_bp: number;
+  per_unit_sen: number;
   referral_days: number;
   stats: { clicks: number; orders: number; sales_sen: number; pending_sen: number; paid_sen: number };
   recent: { number: string; created_at: number; subtotal_sen: number; units: number; commission_sen: number | null; commission_status: string | null }[];
@@ -117,7 +117,7 @@ function AffDash({ aff, reload }: { aff: Aff; reload: () => void }) {
   return (
     <div className="mt-8 space-y-6">
       <div className="rounded-3xl bg-burgundy-900 text-ivory p-6 md:p-8 grain relative overflow-hidden">
-        <p className="text-xs uppercase tracking-[0.3em] text-ivory/60">Your link · {aff.rate_bp / 100}% commission</p>
+        <p className="text-xs uppercase tracking-[0.3em] text-ivory/60">Your link · {rm(aff.per_unit_sen)} per hoodie</p>
         <div className="mt-3 flex flex-col sm:flex-row gap-3">
           <div className="flex-1 rounded-xl bg-white/10 px-4 py-3 font-mono text-sm truncate">{link}</div>
           <button

@@ -76,7 +76,8 @@ export async function getSettings(db: D1Database) {
   const map: Record<string, string> = {};
   for (const r of results) map[r.key] = r.value;
   return {
-    commission_rate_bp: Number(map.commission_rate_bp ?? 1000),
+    /** Flat affiliate commission per piece sold, in sen. */
+    commission_per_unit_sen: Number(map.commission_per_unit_sen ?? 1000),
     shipping_sen: Number(map.shipping_sen ?? 800),
     free_shipping_min_sen: Number(map.free_shipping_min_sen ?? 20000),
     referral_days: Number(map.referral_days ?? 30),
@@ -132,17 +133,17 @@ export async function markOrderPaid(db: D1Database, orderId: string, ref: string
     .run();
   if (!res.meta.changes) return false;
   const order = await db
-    .prepare("SELECT id, affiliate_id, subtotal_sen FROM orders WHERE id=?")
+    .prepare("SELECT o.id, o.affiliate_id, (SELECT COALESCE(SUM(qty),0) FROM order_items WHERE order_id = o.id) AS units FROM orders o WHERE o.id=?")
     .bind(orderId)
-    .first<{ id: string; affiliate_id: string | null; subtotal_sen: number }>();
+    .first<{ id: string; affiliate_id: string | null; units: number }>();
   if (order?.affiliate_id) {
     const s = await getSettings(db);
-    const amount = Math.round((order.subtotal_sen * s.commission_rate_bp) / 10000);
+    const amount = order.units * s.commission_per_unit_sen;
     await db
       .prepare(
-        "INSERT OR IGNORE INTO commissions (affiliate_id, order_id, amount_sen, rate_bp, status, created_at) VALUES (?,?,?,?, 'pending', ?)",
+        "INSERT OR IGNORE INTO commissions (affiliate_id, order_id, amount_sen, rate_bp, per_unit_sen, status, created_at) VALUES (?,?,?,0,?, 'pending', ?)",
       )
-      .bind(order.affiliate_id, order.id, amount, s.commission_rate_bp, now())
+      .bind(order.affiliate_id, order.id, amount, s.commission_per_unit_sen, now())
       .run();
   }
   return true;

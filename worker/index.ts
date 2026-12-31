@@ -83,7 +83,7 @@ app.get("/config", async (c) => {
     paymentMode: paymentMode(c.env),
     shipping_sen: s.shipping_sen,
     free_shipping_min_sen: s.free_shipping_min_sen,
-    commission_rate_bp: s.commission_rate_bp,
+    commission_per_unit_sen: s.commission_per_unit_sen,
     preorder: s.preorder_enabled
       ? {
           target: s.preorder_target,
@@ -441,7 +441,7 @@ app.get("/affiliate/me", async (c) => {
   const salesRow = sales.results[0] as { orders: number; sales_sen: number };
   return c.json({
     affiliate: aff,
-    rate_bp: s.commission_rate_bp,
+    per_unit_sen: s.commission_per_unit_sen,
     referral_days: s.referral_days,
     stats: {
       clicks: (clicks.results[0] as { n: number }).n,
@@ -564,7 +564,7 @@ admin.post("/products", async (c) => {
       Math.round(b.price_sen),
       b.compare_at_sen ?? null,
       JSON.stringify(b.images || []),
-      JSON.stringify(b.sizes || ["S", "M", "L", "XL"]),
+      JSON.stringify((b.sizes || ["S", "M", "L", "XL", "XXL"]).slice(0, 5)),
       JSON.stringify(b.details || []),
       b.colour_name || null,
       b.colour_hex || null,
@@ -590,7 +590,7 @@ admin.patch("/products/:id", async (c) => {
   if (b.price_sen !== undefined) put("price_sen", Math.round(b.price_sen));
   if (b.compare_at_sen !== undefined) put("compare_at_sen", b.compare_at_sen);
   if (b.images !== undefined) put("images", JSON.stringify(b.images));
-  if (b.sizes !== undefined) put("sizes", JSON.stringify(b.sizes));
+  if (b.sizes !== undefined) put("sizes", JSON.stringify(b.sizes.slice(0, 5)));
   if (b.details !== undefined) put("details", JSON.stringify(b.details));
   if (b.colour_name !== undefined) put("colour_name", b.colour_name);
   if (b.colour_hex !== undefined) put("colour_hex", b.colour_hex);
@@ -637,7 +637,7 @@ admin.get("/settings", async (c) => c.json({ settings: await getSettings(c.env.D
 
 admin.patch("/settings", async (c) => {
   const b = await c.req.json<Record<string, number | string>>();
-  const numKeys = ["commission_rate_bp", "shipping_sen", "free_shipping_min_sen", "referral_days", "preorder_enabled", "preorder_target", "preorder_close_at"];
+  const numKeys = ["commission_per_unit_sen", "shipping_sen", "free_shipping_min_sen", "referral_days", "preorder_enabled", "preorder_target", "preorder_close_at"];
   const textKeys = ["preorder_delivery_text"];
   const upsert = (k: string, v: string) =>
     c.env.DB.prepare("INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").bind(k, v);

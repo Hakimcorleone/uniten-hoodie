@@ -17,7 +17,11 @@ import {
   unitsSold,
   packagePrice,
   MAX_PIECES,
+  agentContact,
+  itemLines,
 } from "./lib";
+import { arrivedMail, confirmMail, mailReady, sendBatch, sendMail } from "./mail";
+import { rmText } from "./money";
 import { createPurchase, checkPurchase } from "./chip";
 
 type Vars = { user: User | null };
@@ -89,6 +93,9 @@ app.get("/config", async (c) => {
     commission_per_unit_sen: s.commission_per_unit_sen,
     packages: s.packages,
     delivery_note: s.delivery_note,
+    googleAuth: !!(c.env.GOOGLE_CLIENT_ID && c.env.GOOGLE_CLIENT_SECRET),
+    postage_sen: s.postage_sen,
+    socialProof: !!s.social_proof_enabled,
     preorder: s.preorder_enabled
       ? {
           target: s.preorder_target,
@@ -110,6 +117,24 @@ app.get("/products/:slug", async (c) => {
   const p = await c.env.DB.prepare("SELECT * FROM products WHERE slug = ?").bind(c.req.param("slug")).first();
   if (!p) return err(c, 404, "Product not found");
   return c.json({ product: parseProduct(p) });
+});
+
+// Recent real purchases for the "someone just bought" popups. No names or contact details.
+app.get("/recent-purchases", async (c) => {
+  const s = await getSettings(c.env.DB);
+  if (!s.social_proof_enabled) return c.json({ items: [] });
+  const { results } = await c.env.DB.prepare(
+    `SELECT o.paid_at, oi.name, oi.size, oi.qty, oi.pieces FROM orders o JOIN order_items oi ON oi.order_id = o.id
+     WHERE o.status IN ('paid','shipped') AND o.paid_at > ? ORDER BY o.paid_at DESC LIMIT 12`,
+  )
+    .bind(now() - 14 * 864e5)
+    .all<{ paid_at: number; name: string; size: string; qty: number; pieces: number }>();
+  const items = results.map((r) => {
+    const pack = r.name.includes("·") ? r.name.split("·")[1].trim().split(" (")[0] : "Solo";
+    const colours = [...new Set(r.size.split(",").map((x) => x.trim().split(" ").slice(0, -1).join(" ")).filter(Boolean))];
+    return { pack, pieces: r.pieces * r.qty, colours, ago_ms: now() - r.paid_at };
+  });
+  return c.json({ items });
 });
 
 // ---------- auth ----------
@@ -144,6 +169,63 @@ app.post("/auth/login", async (c) => {
   if (!safeEqual(hash, u.password_hash)) return err(c, 401, "Wrong email or password.");
   await startSession(c, u.id);
   return c.json({ ok: true });
+});
+
+// ---------- Google sign-in ----------
+app.get("/auth/google/start", async (c) => {
+  if (!c.env.GOOGLE_CLIENT_ID) return c.redirect("/login");
+  const state = randomId("", 16);
+  const next = (c.req.query("next") || "/account").startsWith("/") ? c.req.query("next") || "/account" : "/account";
+  setCookie(c, "uh_gstate", `${state}|${next}`, { httpOnly: true, secure: true, sameSite: "Lax", path: "/", maxAge: 600 });
+  const q = new URLSearchParams({
+    client_id: c.env.GOOGLE_CLIENT_ID,
+    redirect_uri: `${appUrl(c)}/api/auth/google/callback`,
+    response_type: "code",
+    scope: "openid email profile",
+    state,
+    prompt: "select_account",
+  });
+  return c.redirect(`https://accounts.google.com/o/oauth2/v2/auth?${q}`);
+});
+
+app.get("/auth/google/callback", async (c) => {
+  const saved = getCookie(c, "uh_gstate") || "";
+  deleteCookie(c, "uh_gstate", { path: "/" });
+  const [state, next = "/account"] = saved.split("|");
+  if (!state || state !== c.req.query("state") || !c.req.query("code")) return c.redirect("/login?error=google");
+  const tr = await fetch("https://oauth2.googleapis.com/token", {
+    method: "POST",
+    body: new URLSearchParams({
+      code: c.req.query("code")!,
+      client_id: c.env.GOOGLE_CLIENT_ID!,
+      client_secret: c.env.GOOGLE_CLIENT_SECRET!,
+      redirect_uri: `${appUrl(c)}/api/auth/google/callback`,
+      grant_type: "authorization_code",
+    }),
+  });
+  if (!tr.ok) return c.redirect("/login?error=google");
+  const tok = await tr.json<{ id_token?: string }>();
+  // The token came straight from Google over TLS with our client secret, so its claims can be read directly.
+  const claims = JSON.parse(atob((tok.id_token || "..").split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))) as {
+    sub: string; email: string; email_verified: boolean; name?: string; aud: string;
+  };
+  if (claims.aud !== c.env.GOOGLE_CLIENT_ID || !claims.email_verified) return c.redirect("/login?error=google");
+  const email = claims.email.toLowerCase();
+  let u = await c.env.DB.prepare("SELECT id FROM users WHERE google_sub = ? OR email = ?").bind(claims.sub, email).first<{ id: string }>();
+  if (!u) {
+    const id = randomId("usr_");
+    const { hash, salt } = await hashPassword(randomId("", 24));
+    await c.env.DB.prepare(
+      "INSERT INTO users (id, email, name, phone, password_hash, salt, is_admin, created_at, google_sub) VALUES (?,?,?,?,?,?,?,?,?)",
+    )
+      .bind(id, email, claims.name || email.split("@")[0], null, hash, salt, isAdminEmail(c.env, email) ? 1 : 0, now(), claims.sub)
+      .run();
+    u = { id };
+  } else {
+    await c.env.DB.prepare("UPDATE users SET google_sub = ? WHERE id = ? AND google_sub IS NULL").bind(claims.sub, u.id).run();
+  }
+  await startSession(c, u.id);
+  return c.redirect(next);
 });
 
 app.post("/auth/logout", async (c) => {
@@ -204,6 +286,7 @@ type CheckoutBody = {
     state?: string;
   };
   marketingOptIn?: boolean;
+  delivery?: "agent" | "post";
 };
 
 app.post("/orders", async (c) => {
@@ -257,7 +340,8 @@ app.post("/orders", async (c) => {
   }
   const s = await getSettings(c.env.DB);
   const subtotal = lines.reduce((a, l) => a + l.qty * l.price_sen, 0);
-  const shipping = subtotal >= s.free_shipping_min_sen ? 0 : s.shipping_sen;
+  const delivery = b.delivery === "post" ? "post" : "agent";
+  const shipping = delivery === "post" ? s.postage_sen : 0;
   const total = subtotal + shipping;
 
   // Affiliate attribution from the referral cookie. No self-referral.
@@ -271,6 +355,13 @@ app.post("/orders", async (c) => {
       .bind(ref)
       .first<{ id: string; user_id: string; email: string }>();
     if (aff && aff.user_id !== user?.id && aff.email !== email) affiliateId = aff.id;
+  }
+  // The collection agent is the affiliate whose link was used; direct buyers get the default agent.
+  const wantsPost = b.delivery === "post";
+  let agentId = wantsPost ? null : affiliateId;
+  if (!agentId && !wantsPost && pre.default_agent_code) {
+    const d = await c.env.DB.prepare("SELECT id FROM affiliates WHERE code = ? AND status = 'active'").bind(pre.default_agent_code).first<{ id: string }>();
+    agentId = d?.id ?? null;
   }
 
   const mode = paymentMode(c.env);
@@ -286,8 +377,8 @@ app.post("/orders", async (c) => {
   const stmts = [
     c.env.DB.prepare(
       `INSERT INTO orders (id, number, token, user_id, affiliate_id, email, name, phone, address1, address2, city, postcode, state,
-        subtotal_sen, shipping_sen, total_sen, status, payment_provider, created_at, marketing_opt_in)
-       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?, 'pending', ?, ?, ?)`,
+        subtotal_sen, shipping_sen, total_sen, status, payment_provider, created_at, marketing_opt_in, agent_affiliate_id, delivery_method)
+       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?, 'pending', ?, ?, ?, ?, ?)`,
     ).bind(
       order.id,
       order.number,
@@ -308,6 +399,8 @@ app.post("/orders", async (c) => {
       mode,
       now(),
       b.marketingOptIn === true ? 1 : 0,
+      agentId,
+      delivery,
     ),
     ...lines.map((l) =>
       c.env.DB.prepare(
@@ -347,8 +440,26 @@ async function loadOrder(c: C, id: string, token?: string | null) {
     .bind(id)
     .all();
   const { token: _t, ...rest } = o;
-  return { ...rest, items };
+  const agent = await agentContact(c.env.DB, (o.agent_affiliate_id as string) || null);
+  return { ...rest, items, agent };
 }
+
+/** Sends the order confirmation once, after an order is paid. */
+async function confirmPaid(c: C, orderId: string) {
+  if (!mailReady(c.env)) return;
+  const o = await c.env.DB.prepare("SELECT * FROM orders WHERE id = ? AND confirm_email_at IS NULL AND status IN ('paid','shipped')")
+    .bind(orderId)
+    .first<Record<string, any>>();
+  if (!o) return;
+  const { results: items } = await c.env.DB.prepare("SELECT name, size, qty FROM order_items WHERE order_id = ?").bind(orderId).all<{ name: string; size: string; qty: number }>();
+  const agent = await agentContact(c.env.DB, o.agent_affiliate_id);
+  const ok = await sendMail(
+    c.env,
+    confirmMail({ email: o.email, name: o.name, number: o.number, total: rmText(o.total_sen), items: itemLines(items), link: `${appUrl(c)}/order/${o.id}?token=${o.token}`, post: o.delivery_method === "post" }, agent),
+  );
+  if (ok) await c.env.DB.prepare("UPDATE orders SET confirm_email_at = ? WHERE id = ?").bind(now(), orderId).run();
+}
+const afterPaid = (c: C, orderId: string) => c.executionCtx.waitUntil(confirmPaid(c, orderId).catch((e) => console.error(e)));
 
 app.get("/orders/:id", async (c) => {
   const o = await loadOrder(c, c.req.param("id"), c.req.query("token"));
@@ -364,7 +475,10 @@ app.post("/payments/demo/:id/complete", async (c) => {
     .bind(c.req.param("id"))
     .first<{ id: string; token: string; status: string }>();
   if (!o || !b.token || !safeEqual(o.token, b.token)) return err(c, 404, "Order not found");
-  if (b.result === "success") await markOrderPaid(c.env.DB, o.id, "DEMO-" + randomId("", 6));
+  if (b.result === "success") {
+    await markOrderPaid(c.env.DB, o.id, "DEMO-" + randomId("", 6));
+    afterPaid(c, o.id);
+  }
   else await c.env.DB.prepare("UPDATE orders SET status='failed' WHERE id=? AND status='pending'").bind(o.id).run();
   return c.json({ ok: true });
 });
@@ -378,7 +492,10 @@ async function settleChip(c: C, where: { orderId?: string; purchaseId?: string }
   if (!o || !o.bill_code || paymentMode(c.env) !== "chip") return o;
   if (o.status === "pending" || o.status === "failed") {
     const r = await checkPurchase(c.env, o.bill_code, o.number, o.total_sen);
-    if (r.state === "paid") await markOrderPaid(c.env.DB, o.id, r.ref);
+    if (r.state === "paid") {
+      await markOrderPaid(c.env.DB, o.id, r.ref);
+      afterPaid(c, o.id);
+    }
     else if (r.state === "failed")
       await c.env.DB.prepare("UPDATE orders SET status='failed' WHERE id=? AND status='pending'").bind(o.id).run();
   }
@@ -415,16 +532,23 @@ app.get("/account/orders", async (c) => {
 app.post("/affiliate/join", async (c) => {
   const user = requireUser(c);
   if (!user) return err(c, 401, "Please log in first.");
+  const b = await c.req.json<{ phone?: string; share_contact?: boolean }>().catch(() => ({}) as { phone?: string; share_contact?: boolean });
+  const phone = (b.phone || user.phone || "").trim();
+  if (!phone) return err(c, 400, "Please add your phone number. Buyers use it to collect their hoodie from you.");
+  if (b.share_contact !== true) return err(c, 400, "Please agree to share your phone and email with your buyers.");
+  await c.env.DB.prepare("UPDATE users SET phone = ? WHERE id = ?").bind(phone.slice(0, 30), user.id).run();
   const existing = await c.env.DB.prepare("SELECT id FROM affiliates WHERE user_id = ?").bind(user.id).first();
   if (!existing) {
     for (let i = 0; i < 5; i++) {
       const r = await c.env.DB.prepare(
-        "INSERT OR IGNORE INTO affiliates (id, user_id, code, status, created_at) VALUES (?,?,?, 'active', ?)",
+        "INSERT OR IGNORE INTO affiliates (id, user_id, code, status, created_at, share_contact) VALUES (?,?,?, 'active', ?, 1)",
       )
         .bind(randomId("aff_"), user.id, affiliateCode(user.name), now())
         .run();
       if (r.meta.changes) break;
     }
+  } else {
+    await c.env.DB.prepare("UPDATE affiliates SET share_contact = 1 WHERE user_id = ?").bind(user.id).run();
   }
   return c.json({ ok: true });
 });
@@ -465,6 +589,15 @@ app.get("/affiliate/me", async (c) => {
   ]);
   const byStatus: Record<string, number> = {};
   for (const r of comm.results as { status: string; sen: number }[]) byStatus[r.status] = r.sen;
+  // Buyers this affiliate hands hoodies to (they were told at checkout).
+  const { results: handover } = await c.env.DB.prepare(
+    `SELECT o.number, o.name, o.phone, o.status, o.created_at,
+      (SELECT GROUP_CONCAT(size, ', ') FROM order_items oi WHERE oi.order_id = o.id) AS items,
+      (SELECT SUM(qty * pieces) FROM order_items oi WHERE oi.order_id = o.id) AS units
+     FROM orders o WHERE o.agent_affiliate_id = ? AND o.delivery_method = 'agent' AND o.status IN ('paid','shipped') ORDER BY o.created_at DESC LIMIT 200`,
+  )
+    .bind(aff.id)
+    .all();
   const salesRow = sales.results[0] as { orders: number; sales_sen: number };
   return c.json({
     affiliate: aff,
@@ -478,6 +611,7 @@ app.get("/affiliate/me", async (c) => {
       paid_sen: byStatus.paid || 0,
     },
     recent: recent.results,
+    handover,
   });
 });
 
@@ -636,7 +770,7 @@ admin.patch("/products/:id", async (c) => {
 
 admin.get("/affiliates", async (c) => {
   const { results } = await c.env.DB.prepare(
-    `SELECT a.id, a.code, a.status, a.payout_details, a.created_at, u.name, u.email, u.phone,
+    `SELECT a.id, a.code, a.status, a.payout_details, a.share_contact, a.created_at, u.name, u.email, u.phone,
       (SELECT COUNT(*) FROM clicks k WHERE k.affiliate_id = a.id) AS clicks,
       (SELECT COUNT(*) FROM orders o WHERE o.affiliate_id = a.id AND o.status IN ('paid','shipped')) AS orders,
       (SELECT COALESCE(SUM(subtotal_sen),0) FROM orders o WHERE o.affiliate_id = a.id AND o.status IN ('paid','shipped')) AS sales_sen,
@@ -672,11 +806,12 @@ admin.get("/buyers.csv", async (c) => {
        (SELECT phone FROM orders o2 WHERE o2.email = o.email ORDER BY created_at DESC LIMIT 1) AS phone,
        (SELECT address1 || COALESCE(', ' || address2, '') || ', ' || postcode || ' ' || city || ', ' || state FROM orders o2 WHERE o2.email = o.email ORDER BY created_at DESC LIMIT 1) AS address,
        MAX(marketing_opt_in) AS opted_in,
+       (SELECT delivery_method FROM orders o2 WHERE o2.email = o.email ORDER BY created_at DESC LIMIT 1) AS delivery,
        SUM(CASE WHEN status IN ('paid','shipped') THEN 1 ELSE 0 END) AS paid_orders,
        MAX(created_at) AS last_order
      FROM orders o GROUP BY email ORDER BY last_order DESC`,
   ).all<Record<string, string | number | null>>();
-  const cols = ["name", "email", "phone", "address", "opted_in", "paid_orders", "last_order"];
+  const cols = ["name", "email", "phone", "address", "delivery", "opted_in", "paid_orders", "last_order"];
   const esc = (v: unknown) => {
     let t = v === null || v === undefined ? "" : String(v);
     if (/^[=+\-@]/.test(t)) t = "'" + t; // stop spreadsheet formulas
@@ -684,7 +819,7 @@ admin.get("/buyers.csv", async (c) => {
   };
   const rows = results.map((r) =>
     cols
-      .map((k) => (k === "opted_in" ? (r[k] ? "yes" : "no") : k === "last_order" ? new Date(Number(r[k])).toISOString().slice(0, 10) : r[k]))
+      .map((k) => (k === "opted_in" ? (r[k] ? "yes" : "no") : k === "delivery" ? (r[k] === "post" ? "Pos" : "Agent") : k === "last_order" ? new Date(Number(r[k])).toISOString().slice(0, 10) : r[k]))
       .map(esc)
       .join(","),
   );
@@ -693,12 +828,37 @@ admin.get("/buyers.csv", async (c) => {
   });
 });
 
-admin.get("/settings", async (c) => c.json({ settings: await getSettings(c.env.DB) }));
+admin.get("/settings", async (c) => c.json({ settings: await getSettings(c.env.DB), mailReady: mailReady(c.env), googleAuth: !!c.env.GOOGLE_CLIENT_ID }));
+
+// "Your hoodie has arrived" email to every paid buyer, with their agent's contact.
+admin.post("/notify-arrived", async (c) => {
+  const b = await c.req.json<{ send?: boolean; resend?: boolean }>().catch(() => ({}) as { send?: boolean; resend?: boolean });
+  const { results: orders } = await c.env.DB.prepare(
+    `SELECT * FROM orders WHERE status IN ('paid','shipped') ${b.resend ? "" : "AND arrived_email_at IS NULL"} ORDER BY created_at`,
+  ).all<Record<string, any>>();
+  if (!b.send) return c.json({ count: orders.length, mailReady: mailReady(c.env) });
+  if (!mailReady(c.env)) return err(c, 400, "Email is not set up yet.");
+  const { results: allItems } = await c.env.DB.prepare(
+    "SELECT oi.order_id, oi.name, oi.size, oi.qty FROM order_items oi JOIN orders o ON o.id = oi.order_id WHERE o.status IN ('paid','shipped')",
+  ).all<{ order_id: string; name: string; size: string; qty: number }>();
+  const agents = new Map<string, Awaited<ReturnType<typeof agentContact>>>();
+  const mails = [];
+  for (const o of orders) {
+    const items = allItems.filter((i) => i.order_id === o.id);
+    const key = o.agent_affiliate_id || "";
+    if (!agents.has(key)) agents.set(key, await agentContact(c.env.DB, o.agent_affiliate_id));
+    mails.push(arrivedMail({ email: o.email, name: o.name, number: o.number, items: itemLines(items), link: `${appUrl(c)}/order/${o.id}?token=${o.token}`, post: o.delivery_method === "post" }, agents.get(key) ?? null));
+  }
+  const sent = await sendBatch(c.env, mails);
+  if (sent === mails.length && orders.length)
+    await c.env.DB.batch(orders.map((o) => c.env.DB.prepare("UPDATE orders SET arrived_email_at = ? WHERE id = ?").bind(now(), o.id)));
+  return c.json({ count: orders.length, sent });
+});
 
 admin.patch("/settings", async (c) => {
   const b = await c.req.json<Record<string, number | string | unknown[]>>();
-  const numKeys = ["commission_per_unit_sen", "shipping_sen", "free_shipping_min_sen", "referral_days", "preorder_enabled", "preorder_target", "preorder_close_at"];
-  const textKeys = ["preorder_delivery_text", "delivery_note"];
+  const numKeys = ["commission_per_unit_sen", "shipping_sen", "free_shipping_min_sen", "referral_days", "preorder_enabled", "preorder_target", "preorder_close_at", "social_proof_enabled", "postage_sen"];
+  const textKeys = ["preorder_delivery_text", "delivery_note", "default_agent_code"];
   const upsert = (k: string, v: string) =>
     c.env.DB.prepare("INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").bind(k, v);
   const packStmts: D1PreparedStatement[] = [];

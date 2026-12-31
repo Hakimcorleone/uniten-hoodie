@@ -12,8 +12,9 @@ export default function Checkout() {
   const [f, setF] = useState({ name: "", email: "", phone: "", address1: "", address2: "", city: "", postcode: "", state: "Selangor" });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [cfg, setCfg] = useState<{ paymentMode: string; shipping_sen: number; free_shipping_min_sen: number; delivery_note?: string; preorder?: { closed: boolean; delivery_text: string } | null }>({ paymentMode: "", shipping_sen: 0, free_shipping_min_sen: 0 });
+  const [cfg, setCfg] = useState<{ paymentMode: string; shipping_sen: number; free_shipping_min_sen: number; delivery_note?: string; postage_sen?: number; preorder?: { closed: boolean; delivery_text: string } | null }>({ paymentMode: "", shipping_sen: 0, free_shipping_min_sen: 0 });
   const [optIn, setOptIn] = useState(false);
+  const [delivery, setDelivery] = useState<"agent" | "post">("agent");
   const mode = cfg.paymentMode;
 
   useEffect(() => {
@@ -24,7 +25,7 @@ export default function Checkout() {
   }, [me.user]);
 
   // Shown to the buyer only. The server works out the real amount.
-  const shipping = subtotal >= cfg.free_shipping_min_sen ? 0 : cfg.shipping_sen;
+  const shipping = delivery === "post" ? (cfg.postage_sen ?? 1000) : 0;
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setF({ ...f, [k]: e.target.value });
 
   async function pay(e: React.FormEvent) {
@@ -34,7 +35,7 @@ export default function Checkout() {
     try {
       const r = await api<{ redirectUrl: string }>("/orders", {
         method: "POST",
-        json: { items: cart.map((l) => ({ productId: l.productId, packageId: l.packageId, sizes: l.sizes, colours: l.colours, qty: l.qty })), customer: f, marketingOptIn: optIn },
+        json: { items: cart.map((l) => ({ productId: l.productId, packageId: l.packageId, sizes: l.sizes, colours: l.colours, qty: l.qty })), customer: f, marketingOptIn: optIn, delivery },
       });
       window.location.href = r.redirectUrl;
     } catch (err) {
@@ -70,8 +71,24 @@ export default function Checkout() {
             <div><label className="label">Email</label><input className="field" type="email" required value={f.email} onChange={set("email")} autoComplete="email" /></div>
           </fieldset>
           <fieldset className="space-y-4">
-            <legend className="font-semibold text-lg mb-2">Your address</legend>
-            <p className="text-sm text-neutral-600 -mt-1">{cfg.delivery_note || "Free. Collect from our agent."}</p>
+            <legend className="font-semibold text-lg mb-2">Delivery</legend>
+            <div className="grid sm:grid-cols-2 gap-3">
+              {([
+                ["agent", "Collect from agent", cfg.delivery_note || "Free. Collect from our agent.", "Free"],
+                ["post", "Pos to my address", "We post it to the address below.", `+${rm(cfg.postage_sen ?? 1000)}`],
+              ] as const).map(([v, t, d, p]) => (
+                <button
+                  type="button"
+                  key={v}
+                  onClick={() => setDelivery(v)}
+                  className={`text-left rounded-2xl border-2 p-4 transition ${delivery === v ? "border-burgundy bg-burgundy/5" : "border-black/10 bg-white hover:border-black/30"}`}
+                >
+                  <div className="flex justify-between gap-2"><p className="font-semibold">{t}</p><p className="font-semibold text-burgundy">{p}</p></div>
+                  <p className="text-xs text-neutral-500 mt-1">{d}</p>
+                </button>
+              ))}
+            </div>
+            <p className="font-semibold pt-2">Your address</p>
             <div><label className="label">Address line 1</label><input className="field" required value={f.address1} onChange={set("address1")} autoComplete="address-line1" /></div>
             <div><label className="label">Address line 2 (optional)</label><input className="field" value={f.address2} onChange={set("address2")} autoComplete="address-line2" /></div>
             <div className="grid sm:grid-cols-3 gap-4">
@@ -89,7 +106,7 @@ export default function Checkout() {
               <span>Send me news and offers from UNITEN Hoodie by email, SMS or WhatsApp. You can stop them anytime.</span>
             </label>
             <p className="text-xs text-neutral-500">
-              We use your name, phone, email and address to process your order and arrange collection. We only send offers if you tick the box above. To see, change or delete your details, contact us.
+              We use your name, phone, email and address to process your order and arrange collection. Your collection agent (the person whose link you used, or our own agent) will see your name, phone and order. We only send offers if you tick the box above. To see, change or delete your details, contact us.
             </p>
           </div>
         </div>
@@ -110,7 +127,7 @@ export default function Checkout() {
           </div>
           <div className="mt-4 space-y-2 text-sm">
             <div className="flex justify-between"><span className="text-neutral-600">Subtotal</span><span>{rm(subtotal)}</span></div>
-            <div className="flex justify-between"><span className="text-neutral-600">Delivery</span><span>{shipping ? rm(shipping) : "Free (collect from agent)"}</span></div>
+            <div className="flex justify-between"><span className="text-neutral-600">Delivery</span><span>{delivery === "post" ? `Pos ${rm(shipping)}` : "Free (collect from agent)"}</span></div>
             <div className="flex justify-between text-base font-semibold pt-2 border-t border-black/5"><span>Total</span><span>{rm(subtotal + shipping)}</span></div>
           </div>
           {cfg.preorder && (

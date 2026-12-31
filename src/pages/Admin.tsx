@@ -102,7 +102,20 @@ function Orders() {
   return (
     <div>
       <div className="flex flex-wrap gap-2 mb-4 items-center">
-        <a href="/api/admin/buyers.csv" className="text-sm px-3 py-1.5 rounded-full bg-burgundy text-ivory mr-2">Export buyers (CSV)</a>
+        <a href="/api/admin/buyers.csv" className="text-sm px-3 py-1.5 rounded-full bg-burgundy text-ivory">Export buyers (CSV)</a>
+        <button
+          className="text-sm px-3 py-1.5 rounded-full border border-burgundy text-burgundy mr-2"
+          onClick={async () => {
+            const d = await api("/admin/notify-arrived", { method: "POST", json: {} });
+            if (!d.mailReady) return alert("Email is not set up yet. Add the Resend key first.");
+            if (!d.count) return alert("Every paid buyer has already been told.");
+            if (!confirm(`Send the "your hoodie has arrived" email to ${d.count} buyer(s)? Agent pickup buyers get their agent's contact. Pos buyers are told their parcel will be posted.`)) return;
+            const r = await api("/admin/notify-arrived", { method: "POST", json: { send: true } });
+            alert(`Sent ${r.sent} of ${r.count} emails.`);
+          }}
+        >
+          Email: hoodies arrived
+        </button>
         {["", "paid", "shipped", "pending", "failed", "cancelled"].map((f) => (
           <button key={f} onClick={() => setFilter(f)} className={`text-sm px-3 py-1.5 rounded-full border ${filter === f ? "bg-ink text-white border-ink" : "border-black/10"}`}>
             {f || "All"}
@@ -118,7 +131,11 @@ function Orders() {
             {orders.length === 0 && <tr><td colSpan={7} className="p-8 text-center text-neutral-500">No orders.</td></tr>}
             {orders.map((o) => (
               <tr key={o.id}>
-                <td className="p-4"><p className="font-semibold">{o.number}</p><p className="text-xs text-neutral-500">{date(o.created_at)}</p></td>
+                <td className="p-4">
+                  <p className="font-semibold">{o.number}</p>
+                  <p className="text-xs text-neutral-500">{date(o.created_at)}</p>
+                  <span className={`inline-block mt-1 text-[11px] font-semibold rounded-full px-2 py-0.5 ${o.delivery_method === "post" ? "bg-sky-100 text-sky-800" : "bg-neutral-100 text-neutral-700"}`}>{o.delivery_method === "post" ? "Pos" : "Agent pickup"}</span>
+                </td>
                 <td className="p-4">
                   <p>{o.name}</p>
                   <p className="text-xs text-neutral-500">{o.email} · {o.phone} {o.marketing_opt_in ? <span className="text-green-700">· offers OK</span> : null}</p>
@@ -277,8 +294,12 @@ function Products() {
 function Settings() {
   const [s, setS] = useState<any>(null);
   const [saved, setSaved] = useState(false);
+  const [info, setInfo] = useState<{ mailReady: boolean; googleAuth: boolean }>({ mailReady: false, googleAuth: false });
   useEffect(() => {
-    api("/admin/settings").then((r) => setS(r.settings));
+    api("/admin/settings").then((r) => {
+      setS(r.settings);
+      setInfo({ mailReady: r.mailReady, googleAuth: r.googleAuth });
+    });
   }, []);
   if (!s) return null;
   return (
@@ -286,9 +307,19 @@ function Settings() {
       <div><label className="label">Affiliate commission per hoodie (RM)</label><input className="field" type="number" step="0.5" value={s.commission_per_unit_sen / 100} onChange={(e) => setS({ ...s, commission_per_unit_sen: Math.round(Number(e.target.value) * 100) })} /></div>
       <div><label className="label">Referral window (days)</label><input className="field" type="number" value={s.referral_days} onChange={(e) => setS({ ...s, referral_days: Number(e.target.value) })} /></div>
       <div className="grid grid-cols-2 gap-3">
-        <div><label className="label">Delivery fee (RM)</label><input className="field" type="number" step="0.01" value={s.shipping_sen / 100} onChange={(e) => setS({ ...s, shipping_sen: Math.round(Number(e.target.value) * 100) })} /></div>
-        <div className="col-span-2"><label className="label">Delivery note (shown at checkout)</label><input className="field" value={s.delivery_note || ""} onChange={(e) => setS({ ...s, delivery_note: e.target.value })} /></div>
-        <div><label className="label">Free delivery from (RM)</label><input className="field" type="number" step="0.01" value={s.free_shipping_min_sen / 100} onChange={(e) => setS({ ...s, free_shipping_min_sen: Math.round(Number(e.target.value) * 100) })} /></div>
+        <div><label className="label">Pos fee per order (RM)</label><input className="field" type="number" step="0.01" value={s.postage_sen / 100} onChange={(e) => setS({ ...s, postage_sen: Math.round(Number(e.target.value) * 100) })} /></div>
+        <div>
+          <label className="label">Default agent code (direct buyers)</label>
+          <input className="field uppercase" value={s.default_agent_code || ""} onChange={(e) => setS({ ...s, default_agent_code: e.target.value.toUpperCase() })} placeholder="Affiliate code" />
+        </div>
+        <div className="col-span-2"><label className="label">Agent pickup note (shown at checkout)</label><input className="field" value={s.delivery_note || ""} onChange={(e) => setS({ ...s, delivery_note: e.target.value })} /></div>
+      </div>
+      <label className="flex items-center gap-2 text-sm">
+        <input type="checkbox" checked={!!s.social_proof_enabled} onChange={(e) => setS({ ...s, social_proof_enabled: e.target.checked ? 1 : 0 })} /> Show "someone just bought" popups (real paid orders only)
+      </label>
+      <div className="text-xs text-neutral-600 rounded-xl bg-paper p-3 space-y-1">
+        <p>Order emails: <b>{info.mailReady ? "on" : "off (add the Resend key)"}</b></p>
+        <p>Google sign-in: <b>{info.googleAuth ? "on" : "off (add the Google client)"}</b></p>
       </div>
       <div className="pt-4 border-t border-black/10 space-y-3">
         <p className="font-semibold">Packages</p>

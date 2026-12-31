@@ -6,6 +6,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Header from "./components/Header";
 import Footer from "./components/Footer";
 import BagDrawer from "./components/BagDrawer";
+import SocialProof from "./components/SocialProof";
 import Home from "./pages/Home";
 import Shop from "./pages/Shop";
 import ProductPage from "./pages/Product";
@@ -82,6 +83,7 @@ export default function App() {
       </main>
       {!bare && <Footer />}
       <BagDrawer />
+      <SocialProof />
     </div>
   );
 }

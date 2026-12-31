@@ -10,6 +10,12 @@ export interface Env {
   APP_URL?: string;
   /** Comma separated emails that get admin access when they register or log in. */
   ADMIN_EMAILS?: string;
+  /** Resend API key for order emails. Without it, no email is sent. */
+  RESEND_API_KEY?: string;
+  MAIL_FROM?: string;
+  /** Google sign-in (OAuth client for a web app). */
+  GOOGLE_CLIENT_ID?: string;
+  GOOGLE_CLIENT_SECRET?: string;
 }
 
 export type User = {
@@ -86,6 +92,10 @@ export async function getSettings(db: D1Database) {
     preorder_close_at: Number(map.preorder_close_at ?? 0),
     preorder_delivery_text: map.preorder_delivery_text ?? "",
     delivery_note: map.delivery_note ?? "Free. Collect from our agent.",
+    default_agent_code: (map.default_agent_code ?? "").toUpperCase(),
+    social_proof_enabled: Number(map.social_proof_enabled ?? 1),
+    /** Flat postage per order when the buyer picks Pos instead of agent pickup. */
+    postage_sen: Number(map.postage_sen ?? 1000),
     packages: parsePackages(map.packages),
   };
 }
@@ -167,3 +177,17 @@ export async function markOrderPaid(db: D1Database, orderId: string, ref: string
   }
   return true;
 }
+
+/** The agent's contact, only if they agreed to share it with buyers. */
+export async function agentContact(db: D1Database, agentId: string | null) {
+  if (!agentId) return null;
+  const a = await db
+    .prepare("SELECT u.name, u.phone, u.email, a.share_contact FROM affiliates a JOIN users u ON u.id = a.user_id WHERE a.id = ?")
+    .bind(agentId)
+    .first<{ name: string; phone: string | null; email: string; share_contact: number }>();
+  if (!a || !a.share_contact) return null;
+  return { name: a.name, phone: a.phone, email: a.email };
+}
+
+export const itemLines = (items: { name: string; size: string; qty: number }[]) =>
+  items.map((i) => `${i.qty > 1 ? i.qty + " × " : ""}${i.name}: ${i.size}`);

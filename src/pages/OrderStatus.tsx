@@ -9,6 +9,8 @@ type Order = {
   id: string; number: string; status: string; total_sen: number; subtotal_sen: number; shipping_sen: number; created_at: number;
   name: string; email: string; address1: string; address2: string | null; city: string; postcode: string; state: string;
   items: { name: string; size: string; qty: number; price_sen: number }[];
+  agent: { name: string; phone: string | null; email: string } | null;
+  delivery_method?: string;
 };
 
 export default function OrderStatus() {
@@ -62,11 +64,30 @@ export default function OrderStatus() {
           ))}
         </div>
         <div className="mt-3 space-y-1 text-sm">
-          <div className="flex justify-between"><span className="text-neutral-500">Delivery</span><span>{order.shipping_sen ? rm(order.shipping_sen) : "Free"}</span></div>
+          <div className="flex justify-between"><span className="text-neutral-500">Delivery</span><span>{order.shipping_sen ? `Pos ${rm(order.shipping_sen)}` : "Free (agent pickup)"}</span></div>
           <div className="flex justify-between font-semibold text-base"><span>Total</span><span>{rm(order.total_sen)}</span></div>
         </div>
+        <div className="mt-5 pt-5 border-t border-black/5 text-sm">
+          <p className="font-medium text-ink">{order.delivery_method === "post" ? "Delivery by Pos" : "Collect from your agent"}</p>
+          {order.delivery_method === "post" ? (
+            <p className="mt-1 text-neutral-600">We'll post your parcel to the address below once the hoodies arrive.</p>
+          ) : order.agent ? (
+            <div className="mt-1 text-neutral-700">
+              <p>{order.agent.name}</p>
+              {order.agent.phone && (
+                <p>
+                  <a className="underline" href={`https://wa.me/${order.agent.phone.replace(/[^0-9]/g, "").replace(/^0/, "60")}`}>{order.agent.phone}</a> (WhatsApp)
+                </p>
+              )}
+              <p>{order.agent.email}</p>
+              <p className="text-xs text-neutral-500 mt-1">We'll email you when your hoodie arrives. Then contact your agent to collect it.</p>
+            </div>
+          ) : (
+            <p className="mt-1 text-neutral-600">We'll email you your agent's contact when your hoodie arrives.</p>
+          )}
+        </div>
         <div className="mt-5 pt-5 border-t border-black/5 text-sm text-neutral-600">
-          <p className="font-medium text-ink">Delivering to</p>
+          <p className="font-medium text-ink">Your details</p>
           <p>{order.name}</p>
           <p>{order.address1}{order.address2 ? `, ${order.address2}` : ""}</p>
           <p>{order.postcode} {order.city}, {order.state}</p>

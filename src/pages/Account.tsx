@@ -11,6 +11,7 @@ type Aff = {
   referral_days: number;
   stats: { clicks: number; orders: number; sales_sen: number; pending_sen: number; paid_sen: number };
   recent: { number: string; created_at: number; subtotal_sen: number; units: number; commission_sen: number | null; commission_status: string | null }[];
+  handover: { number: string; name: string; phone: string; status: string; created_at: number; items: string; units: number }[];
 };
 
 export default function Account() {
@@ -75,7 +76,7 @@ export default function Account() {
         </div>
       )}
 
-      {tab === "affiliate" && aff && (aff.affiliate ? <AffDash aff={aff} reload={loadAff} /> : <JoinCard onJoined={async () => { await api("/affiliate/join", { method: "POST" }); await refreshMe(); loadAff(); }} />)}
+      {tab === "affiliate" && aff && (aff.affiliate ? <AffDash aff={aff} reload={loadAff} /> : <JoinCard phone={me.user.phone || ""} onJoined={async (j) => { await api("/affiliate/join", { method: "POST", json: j }); await refreshMe(); loadAff(); }} />)}
     </div>
   );
 }
@@ -94,15 +95,44 @@ export function StatusPill({ s }: { s: string }) {
   return <span className={`inline-block mt-1 rounded-full px-2.5 py-0.5 text-xs font-semibold capitalize ${map[s] || "bg-neutral-100"}`}>{s}</span>;
 }
 
-function JoinCard({ onJoined }: { onJoined: () => Promise<void> }) {
+function JoinCard({ phone: initial, onJoined }: { phone: string; onJoined: (j: { phone: string; share_contact: boolean }) => Promise<void> }) {
   const [busy, setBusy] = useState(false);
+  const [phone, setPhone] = useState(initial);
+  const [ok, setOk] = useState(false);
+  const [error, setError] = useState("");
   return (
     <div className="mt-8 rounded-3xl bg-burgundy text-ivory p-8 md:p-12 grain relative overflow-hidden">
       <h2 className="display text-5xl md:text-6xl">Earn with your link</h2>
-      <p className="mt-3 max-w-lg text-ivory/75">Turn on your affiliate account to get your own link. Every paid order through it earns you commission.</p>
-      <button disabled={busy} onClick={async () => { setBusy(true); await onJoined(); setBusy(false); }} className="btn btn-ivory mt-8">
-        {busy ? "Setting up…" : "Get my affiliate link"}
-      </button>
+      <p className="mt-3 max-w-lg text-ivory/75">
+        Get your own link and earn on every hoodie sold through it. You are also the collection agent for your buyers: they collect their hoodie from you.
+      </p>
+      <div className="mt-6 max-w-sm space-y-4 relative">
+        <div>
+          <label className="block text-xs font-semibold text-ivory/70 mb-1">Phone / WhatsApp</label>
+          <input className="field text-ink" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="012-345 6789" />
+        </div>
+        <label className="flex items-start gap-3 text-sm cursor-pointer">
+          <input type="checkbox" className="mt-0.5 w-4 h-4" checked={ok} onChange={(e) => setOk(e.target.checked)} />
+          <span>I agree that my name, phone and email are shown to buyers who use my link, so they can collect their hoodie from me.</span>
+        </label>
+        {error && <p className="text-sm bg-white/10 rounded-lg p-3">{error}</p>}
+        <button
+          disabled={busy || !ok || !phone.trim()}
+          onClick={async () => {
+            setBusy(true);
+            setError("");
+            try {
+              await onJoined({ phone, share_contact: ok });
+            } catch (e) {
+              setError((e as Error).message);
+            }
+            setBusy(false);
+          }}
+          className="btn btn-ivory"
+        >
+          {busy ? "Setting up…" : "Get my affiliate link"}
+        </button>
+      </div>
     </div>
   );
 }
@@ -159,6 +189,33 @@ function AffDash({ aff, reload }: { aff: Aff; reload: () => void }) {
                     <td className="p-4">{r.units}</td>
                     <td className="p-4">{rm(r.subtotal_sen)}</td>
                     <td className="p-4">{rm2(r.commission_sen || 0)} {r.commission_status && <StatusPill s={r.commission_status} />}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+
+      <div className="card overflow-hidden">
+        <div className="p-5 border-b border-black/5">
+          <p className="font-semibold">Buyers to hand over</p>
+          <p className="text-sm text-neutral-500 mt-1">You are the collection agent for these buyers. They see your name, phone and email.</p>
+        </div>
+        {aff.handover.length === 0 ? (
+          <p className="p-8 text-center text-neutral-500 text-sm">No buyers yet.</p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead className="text-left text-neutral-500"><tr><th className="p-4">Order</th><th className="p-4">Buyer</th><th className="p-4">Phone</th><th className="p-4">Pieces</th><th className="p-4">Colour and size</th></tr></thead>
+              <tbody className="divide-y divide-black/5 align-top">
+                {aff.handover.map((h) => (
+                  <tr key={h.number}>
+                    <td className="p-4 font-medium">{h.number}<br /><StatusPill s={h.status} /></td>
+                    <td className="p-4">{h.name}</td>
+                    <td className="p-4"><a className="underline" href={`https://wa.me/${h.phone.replace(/[^0-9]/g, "").replace(/^0/, "60")}`}>{h.phone}</a></td>
+                    <td className="p-4">{h.units}</td>
+                    <td className="p-4 text-neutral-600">{h.items}</td>
                   </tr>
                 ))}
               </tbody>

@@ -13,6 +13,22 @@
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
 }
 
+/* Navy theme: same tokens, French Navy values. Set by src/lib/theme.ts. */
+:root { --hero-glow: #7a1f31; }
+html[data-theme="navy"] {
+  --color-burgundy: #1d3156;
+  --color-burgundy-700: #162745;
+  --color-burgundy-900: #0d1a2e;
+  --color-burgundy-950: #08111f;
+  --color-ink: #0c1424;
+  --hero-glow: #2c4775;
+}
+html.theme-anim, html.theme-anim *:not(.xfade), html.theme-anim *::before, html.theme-anim *::after {
+  transition-property: background-color, color, border-color, fill, stroke, box-shadow, -webkit-text-stroke-color !important;
+  transition-duration: .8s !important;
+  transition-timing-function: cubic-bezier(.4,0,.2,1) !important;
+}
+
 html {
   background: var(--color-paper);
   color: var(--color-ink);
@@ -56,3 +72,6 @@ html.lenis, html.lenis body { height: auto; }
 @media (prefers-reduced-motion: reduce) {
   .marquee, .float, .fade-up { animation: none !important; }
 }
+
+/* Crossfade between colour photos */
+.xfade { transition: opacity .8s cubic-bezier(.4,0,.2,1), transform .8s cubic-bezier(.4,0,.2,1), filter .8s; }

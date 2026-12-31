@@ -102,7 +102,7 @@ export default function Checkout() {
           </fieldset>
           <div className="space-y-3">
             <label className="flex items-start gap-3 text-sm cursor-pointer">
-              <input type="checkbox" className="mt-0.5 w-4 h-4 accent-[#591522]" checked={optIn} onChange={(e) => setOptIn(e.target.checked)} />
+              <input type="checkbox" className="mt-0.5 w-4 h-4 accent-burgundy" checked={optIn} onChange={(e) => setOptIn(e.target.checked)} />
               <span>Send me news and offers from UNITEN Hoodie by email, SMS or WhatsApp. You can stop them anytime.</span>
             </label>
             <p className="text-xs text-neutral-500">

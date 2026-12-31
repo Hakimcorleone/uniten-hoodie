@@ -6,6 +6,7 @@ import { packPrice } from "../lib/store";
 import { useStore } from "../lib/store";
 import { useConfig } from "../lib/useConfig";
 import { rm, rm2 } from "../lib/format";
+import { useTheme, setThemeFromColour, themeFromColour } from "../lib/theme";
 
 /** Package cards (Solo / Duo / Squad), then one size picker per piece, then add to bag. */
 export default function BundleBuilder({ product, onColour }: { product: Product; onColour?: (name: string) => void }) {
@@ -21,13 +22,19 @@ export default function BundleBuilder({ product, onColour }: { product: Product;
     ? product.colours
     : [{ name: product.colour_name || "Default", hex: product.colour_hex || "#591522", image: product.images[0] }];
   const [sizes, setSizes] = useState<string[]>([""]);
-  const [colours, setColours] = useState<string[]>([colourOpts[0].name]);
+  const theme = useTheme();
+  const themeColour = (colourOpts.find((c) => themeFromColour(c.name) === theme) || colourOpts[0]).name;
+  const [colours, setColours] = useState<string[]>([themeColour]);
   const [added, setAdded] = useState(false);
   const [missing, setMissing] = useState(false);
   const closed = !!cfg?.preorder?.closed;
   const normal = product.compare_at_sen;
 
   useEffect(() => setCount(pack.pieces), [pack.id]);
+  // When the site colour changes, pieces that were all one colour follow it. Mixed picks stay as they are.
+  useEffect(() => {
+    setColours((c) => (c.every((x) => x === c[0]) ? c.map(() => themeColour) : c));
+  }, [themeColour]);
   useEffect(() => {
     setSizes((s) => Array.from({ length: n }, (_, i) => s[i] || ""));
     setColours((c) => Array.from({ length: n }, (_, i) => c[i] || c[0] || colourOpts[0].name));
@@ -96,6 +103,7 @@ export default function BundleBuilder({ product, onColour }: { product: Product;
                       onClick={() => {
                         setColours((arr) => arr.map((x, k) => (k === i ? c.name : x)));
                         onColour?.(c.name);
+                        setThemeFromColour(c.name);
                       }}
                       className={`w-7 h-7 rounded-full border-2 transition-all ${on ? "border-ink scale-110" : "border-white shadow ring-1 ring-black/10"}`}
                       style={{ background: c.hex }}

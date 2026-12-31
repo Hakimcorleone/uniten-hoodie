@@ -8,10 +8,8 @@ import BundleBuilder from "../components/BundleBuilder";
 import { rm } from "../lib/format";
 import { useConfig, closeDate } from "../lib/useConfig";
 import PreorderBar from "../components/PreorderBar";
+import { useTheme, setTheme, THEME_IMG, THEME_COLOUR, type Theme } from "../lib/theme";
 
-const FRONT = "/products/hoodie-front.webp";
-const BACK = "/products/hoodie-back.webp";
-const PHOTO = "/products/hoodie-front.jpg";
 
 // Points on the front photo (fractions of width/height) that the detail section zooms into.
 const DETAILS = [
@@ -23,9 +21,9 @@ const DETAILS = [
 ];
 
 const CAMPUS = [
-  { t: "8AM\nlecture.", d: "Cold hall. Warm fleece.", img: FRONT, bg: "bg-burgundy", fg: "text-ivory", rot: -6 },
-  { t: "Lab till\nlate.", d: "Relaxed fit for long nights.", img: BACK, bg: "bg-ivory", fg: "text-burgundy-900", rot: 5 },
-  { t: "Convo\nseason.", d: "Photos you'll keep forever.", img: FRONT, bg: "bg-burgundy-950", fg: "text-ivory", rot: -3 },
+  { t: "8AM\nlecture.", d: "Cold hall. Warm fleece.", img: "front" as const, bg: "bg-burgundy", fg: "text-ivory", rot: -6 },
+  { t: "Lab till\nlate.", d: "Relaxed fit for long nights.", img: "back" as const, bg: "bg-ivory", fg: "text-burgundy-900", rot: 5 },
+  { t: "Convo\nseason.", d: "Photos you'll keep forever.", img: "front" as const, bg: "bg-burgundy-950", fg: "text-ivory", rot: -3 },
 ];
 
 const reduce = () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -35,6 +33,9 @@ export default function Home() {
   const product = useProduct("uniten-varsity-hoodie");
   const cfg = useConfig();
   const pre = cfg?.preorder;
+  const theme = useTheme();
+  const IMG = THEME_IMG[theme];
+  const colourWord = theme === "navy" ? "navy" : "burgundy";
 
   useLayoutEffect(() => {
     if (reduce()) return;
@@ -145,7 +146,7 @@ export default function Home() {
     <div ref={root} className="overflow-x-clip">
       {/* HERO */}
       <section className="hero relative h-[100svh] min-h-[620px] bg-burgundy-900 text-ivory overflow-hidden grain">
-        <div className="absolute inset-0 bg-[radial-gradient(60%_50%_at_50%_55%,#7a1f31_0%,transparent_70%)]" />
+        <div className="absolute inset-0 bg-[radial-gradient(60%_50%_at_50%_55%,var(--hero-glow)_0%,transparent_70%)]" />
         <h1 className="hero-word display absolute inset-x-0 top-[13vh] md:top-[9vh] text-center text-[27vw] md:text-[23vw] text-ivory/95 select-none">
           {"UNITEN".split("").map((c, i) => (
             <span key={i} className="inline-block overflow-hidden align-top">
@@ -153,22 +154,14 @@ export default function Home() {
             </span>
           ))}
         </h1>
-        <div className="absolute inset-x-0 bottom-[14vh] md:bottom-[6vh] flex justify-center pointer-events-none">
-          <div className="float">
-            <img
-              src={FRONT}
-              alt="UNITEN Varsity Hoodie in burgundy"
-              className="hero-img w-[82vw] max-w-[600px] drop-shadow-[0_40px_60px_rgba(0,0,0,.55)]"
-              fetchPriority="high"
-            />
-          </div>
-        </div>
+        <HeroHoodie theme={theme} />
         <div className="hero-meta absolute inset-x-0 bottom-0 mx-auto max-w-7xl px-5 md:px-8 pb-6 md:pb-10 flex flex-col md:flex-row md:items-end justify-between gap-5">
           <div>
             <p className="text-xs uppercase tracking-[0.3em] text-ivory/60">
               {pre && !pre.closed ? `Pre-order · ${pre.sold}/${pre.target} · closes ${closeDate(pre.close_at)}` : "The Varsity Hoodie"}
             </p>
-            <p className="mt-2 text-lg md:text-xl font-medium">Burgundy. Ivory arch. 300 GSM fleece.</p>
+            <p className="mt-2 text-lg md:text-xl font-medium">{THEME_COLOUR[theme]}. Ivory arch. 300 GSM fleece.</p>
+            <ColourSwitch theme={theme} />
           </div>
           <div className="flex gap-3">
             <Link to="/product/uniten-varsity-hoodie" className="btn btn-ivory">
@@ -211,14 +204,14 @@ export default function Home() {
             <div className="turn-step-2 absolute inset-x-0 top-0 opacity-0">
               <p className="text-xs uppercase tracking-[0.3em] text-burgundy/70">Turn it around · 02</p>
               <h2 className="display text-6xl md:text-8xl text-burgundy-900 mt-3">Clean<br />back.</h2>
-              <p className="mt-4 max-w-sm text-neutral-600">No print on the back. Just smooth burgundy fleece and a relaxed drop shoulder.</p>
+              <p className="mt-4 max-w-sm text-neutral-600">No print on the back. Just smooth {colourWord} fleece and a relaxed drop shoulder.</p>
             </div>
           </div>
           <div className="order-1 md:order-2 relative h-[56vh] md:h-[78vh] [perspective:1800px] flex items-end justify-center pt-20">
             <div className="flipper relative w-[78vw] max-w-[560px] aspect-square [transform-style:preserve-3d]">
-              <img src={FRONT} alt="Front of hoodie" className="absolute inset-0 w-full h-full object-contain [backface-visibility:hidden]" />
+              <img src={IMG.front} alt="Front of hoodie" className="absolute inset-0 w-full h-full object-contain [backface-visibility:hidden]" />
               <img
-                src={BACK}
+                src={IMG.back}
                 alt="Back of hoodie"
                 className="absolute inset-0 w-full h-full object-contain [backface-visibility:hidden] [transform:rotateY(180deg)]"
               />
@@ -237,7 +230,7 @@ export default function Home() {
       <section className="zoom relative h-[100svh] bg-burgundy-950 text-ivory overflow-hidden">
         <div className="h-full mx-auto max-w-7xl px-5 md:px-8 grid md:grid-cols-[1.2fr_1fr] gap-8 items-center pt-20 pb-8">
           <div className="relative aspect-square w-[min(100%,50svh)] md:w-[min(100%,72svh)] mx-auto rounded-[2rem] overflow-hidden bg-white shadow-2xl">
-            <img src={PHOTO} alt="Hoodie details" className="zoom-img absolute inset-0 w-full h-full object-cover will-change-transform" />
+            <img src={IMG.photo} alt="Hoodie details" className="zoom-img absolute inset-0 w-full h-full object-cover will-change-transform" />
             <div className="absolute top-4 left-4 rounded-full bg-burgundy-950/80 backdrop-blur px-3 py-1.5 text-xs font-semibold tracking-widest">
               DETAIL <span className="zoom-count">0</span>/{DETAILS.length - 1}
             </div>
@@ -264,7 +257,7 @@ export default function Home() {
                 <p className="text-lg md:text-2xl font-medium opacity-80">{p.d}</p>
               </div>
               <img
-                src={p.img}
+                src={IMG[p.img]}
                 alt=""
                 data-rot={p.rot}
                 className="h-img absolute right-[-12%] md:right-[4%] bottom-[8%] w-[85vw] md:w-[44vw] max-w-[640px] drop-shadow-[0_40px_60px_rgba(0,0,0,.35)]"
@@ -343,12 +336,13 @@ export default function Home() {
 }
 
 function BuyBlock({ product, pre }: { product: NonNullable<ReturnType<typeof useProduct>>; pre?: import("../lib/useConfig").Preorder | null }) {
+  const theme = useTheme();
   return (
     <section className="buy bg-ivory py-24 md:py-32 overflow-hidden">
       <div className="mx-auto max-w-7xl px-5 md:px-8 grid md:grid-cols-2 gap-10 items-center">
         <div className="relative">
           <div className="absolute inset-8 rounded-full bg-burgundy/10 blur-3xl" />
-          <img src={product.images[0]} alt={product.name} className="buy-img relative w-full max-w-[560px] mx-auto drop-shadow-[0_30px_40px_rgba(42,10,17,.35)]" />
+          <img src={THEME_IMG[theme].front} alt={product.name} className="buy-img relative w-full max-w-[560px] mx-auto drop-shadow-[0_30px_40px_rgba(42,10,17,.35)]" />
         </div>
         <div>
           <p className="text-xs uppercase tracking-[0.3em] text-burgundy/70">{(product.colours?.length ? product.colours.map((c) => c.name) : [product.colour_name]).join(" · ")}</p>
@@ -364,5 +358,72 @@ function BuyBlock({ product, pre }: { product: NonNullable<ReturnType<typeof use
         </div>
       </div>
     </section>
+  );
+}
+
+const THEMES: Theme[] = ["burgundy", "navy"];
+const SWATCH: Record<Theme, string> = { burgundy: "#591522", navy: "#101e34" };
+
+/** Hero hoodie: both colour photos stacked, crossfaded. Swipe left or right to switch. */
+function HeroHoodie({ theme }: { theme: Theme }) {
+  const start = useRef<{ x: number; y: number } | null>(null);
+  const other = theme === "navy" ? "burgundy" : "navy";
+  return (
+    <div
+      className="absolute inset-x-0 bottom-[14vh] md:bottom-[6vh] flex justify-center"
+      onTouchStart={(e) => (start.current = { x: e.touches[0].clientX, y: e.touches[0].clientY })}
+      onTouchEnd={(e) => {
+        const s0 = start.current;
+        start.current = null;
+        if (!s0) return;
+        const dx = e.changedTouches[0].clientX - s0.x;
+        const dy = e.changedTouches[0].clientY - s0.y;
+        if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) setTheme(other);
+      }}
+    >
+      <div className="float">
+        <div className="hero-img relative w-[82vw] max-w-[600px] drop-shadow-[0_40px_60px_rgba(0,0,0,.55)]">
+          {THEMES.map((t, i) => (
+            <img
+              key={t}
+              src={THEME_IMG[t].front}
+              alt={i === 0 ? `UNITEN Varsity Hoodie in ${THEME_COLOUR[theme]}` : ""}
+              aria-hidden={i !== 0}
+              fetchPriority={t === theme ? "high" : "low"}
+              draggable={false}
+              onClick={() => setTheme(other)}
+              className={`xfade w-full select-none cursor-pointer ${i ? "absolute inset-0" : "relative"} ${
+                t === theme ? "opacity-100 scale-100 rotate-0" : `opacity-0 scale-90 ${t === "navy" ? "rotate-6" : "-rotate-6"} pointer-events-none`
+              }`}
+            />
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** Colour swatches in the hero. Picking one recolours the whole site. */
+function ColourSwitch({ theme }: { theme: Theme }) {
+  return (
+    <div className="mt-4 flex items-center gap-3">
+      <div className="flex items-center gap-1.5 rounded-full bg-black/25 backdrop-blur p-1.5 ring-1 ring-ivory/15">
+        {THEMES.map((t) => (
+          <button
+            key={t}
+            onClick={() => setTheme(t)}
+            aria-label={THEME_COLOUR[t]}
+            aria-pressed={t === theme}
+            className={`flex items-center gap-2 rounded-full pl-1.5 pr-3 py-1.5 text-xs font-semibold transition-colors ${
+              t === theme ? "bg-ivory text-ink" : "text-ivory/75 hover:text-ivory"
+            }`}
+          >
+            <span className="w-5 h-5 rounded-full ring-2 ring-ivory/70" style={{ background: SWATCH[t] }} />
+            {THEME_COLOUR[t]}
+          </button>
+        ))}
+      </div>
+      <span className="text-[11px] uppercase tracking-[0.2em] text-ivory/50 md:hidden">Swipe to switch</span>
+    </div>
   );
 }

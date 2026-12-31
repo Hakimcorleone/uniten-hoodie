@@ -6,6 +6,7 @@ import BundleBuilder from "../components/BundleBuilder";
 import { rm } from "../lib/format";
 import { useConfig } from "../lib/useConfig";
 import PreorderBar from "../components/PreorderBar";
+import { useTheme, themeFromColour } from "../lib/theme";
 
 export default function ProductPage() {
   const { slug = "" } = useParams();
@@ -13,7 +14,14 @@ export default function ProductPage() {
   const pre = useConfig()?.preorder;
   const [img, setImg] = useState(0);
 
-  useEffect(() => setImg(0), [slug]);
+  const theme = useTheme();
+  // Show the photo of the colour the site is set to.
+  useEffect(() => {
+    if (!product) return;
+    const im = product.colours?.find((c) => themeFromColour(c.name) === theme)?.image;
+    const k = im ? product.images.indexOf(im) : -1;
+    setImg(k >= 0 ? k : 0);
+  }, [slug, theme, !!product]);
 
   if (product === null) return <div className="pt-40 text-center">Product not found.</div>;
   if (!product) return <div className="pt-40 pb-40 text-center text-neutral-400">Loading…</div>;

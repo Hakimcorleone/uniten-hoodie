@@ -123,7 +123,7 @@ function Orders() {
                   <p className="text-xs text-neutral-500">{o.email} · {o.phone}</p>
                   <p className="text-xs text-neutral-500">{o.address1}{o.address2 ? `, ${o.address2}` : ""}, {o.postcode} {o.city}, {o.state}</p>
                 </td>
-                <td className="p-4">{o.items.map((i: any, k: number) => <p key={k}>{i.qty}× {i.size}</p>)}</td>
+                <td className="p-4">{o.items.map((i: any, k: number) => <p key={k}>{i.qty}× {i.pieces > 1 ? `${i.pieces}-pack ` : ""}{i.size}</p>)}</td>
                 <td className="p-4 font-medium">{rm(o.total_sen)}</td>
                 <td className="p-4">{o.affiliate_code || <span className="text-neutral-400">—</span>}</td>
                 <td className="p-4"><StatusPill s={o.status} /></td>
@@ -273,6 +273,19 @@ function Settings() {
       <div className="grid grid-cols-2 gap-3">
         <div><label className="label">Delivery fee (RM)</label><input className="field" type="number" step="0.01" value={s.shipping_sen / 100} onChange={(e) => setS({ ...s, shipping_sen: Math.round(Number(e.target.value) * 100) })} /></div>
         <div><label className="label">Free delivery from (RM)</label><input className="field" type="number" step="0.01" value={s.free_shipping_min_sen / 100} onChange={(e) => setS({ ...s, free_shipping_min_sen: Math.round(Number(e.target.value) * 100) })} /></div>
+      </div>
+      <div className="pt-4 border-t border-black/10 space-y-3">
+        <p className="font-semibold">Packages</p>
+        <p className="text-xs text-neutral-500">The package price is what buyers pay. Pieces count toward the pre-order target and affiliate commission.</p>
+        {(s.packages || []).map((pk: any, i: number) => (
+          <div key={i} className="grid grid-cols-[1fr_70px_100px_auto] gap-2 items-end">
+            <div><label className="label">Name</label><input className="field" value={pk.name} onChange={(e) => setS({ ...s, packages: s.packages.map((x: any, k: number) => (k === i ? { ...x, name: e.target.value } : x)) })} /></div>
+            <div><label className="label">Pieces</label><input className="field" type="number" min={1} value={pk.pieces} onChange={(e) => setS({ ...s, packages: s.packages.map((x: any, k: number) => (k === i ? { ...x, pieces: Number(e.target.value) } : x)) })} /></div>
+            <div><label className="label">Price (RM)</label><input className="field" type="number" step="0.01" value={pk.price_sen / 100} onChange={(e) => setS({ ...s, packages: s.packages.map((x: any, k: number) => (k === i ? { ...x, price_sen: Math.round(Number(e.target.value) * 100) } : x)) })} /></div>
+            <button className="text-xs underline text-burgundy pb-3" onClick={() => setS({ ...s, packages: s.packages.filter((_: any, k: number) => k !== i) })}>Remove</button>
+          </div>
+        ))}
+        <button className="text-sm underline" onClick={() => setS({ ...s, packages: [...(s.packages || []), { id: "", name: "New pack", pieces: 3, price_sen: 27000 }] })}>Add package</button>
       </div>
       <div className="pt-4 border-t border-black/10 space-y-4">
         <p className="font-semibold">Pre-order</p>

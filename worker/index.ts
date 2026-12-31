@@ -84,6 +84,7 @@ app.get("/config", async (c) => {
     shipping_sen: s.shipping_sen,
     free_shipping_min_sen: s.free_shipping_min_sen,
     commission_per_unit_sen: s.commission_per_unit_sen,
+    packages: s.packages,
     preorder: s.preorder_enabled
       ? {
           target: s.preorder_target,
@@ -187,7 +188,7 @@ app.post("/track", async (c) => {
 
 // ---------- orders & checkout ----------
 type CheckoutBody = {
-  items?: { productId: string; size: string; qty: number }[];
+  items?: { productId: string; size?: string; sizes?: string[]; packageId?: string; qty: number }[];
   customer?: {
     name?: string;
     email?: string;
@@ -202,7 +203,7 @@ type CheckoutBody = {
 
 app.post("/orders", async (c) => {
   const b = await c.req.json<CheckoutBody>().catch(() => ({}) as CheckoutBody);
-  const items = (b.items || []).filter((i) => i && i.productId && i.size && i.qty > 0).slice(0, 20);
+  const items = (b.items || []).filter((i) => i && i.productId && (i.size || i.sizes?.length) && i.qty > 0).slice(0, 20);
   if (!items.length) return err(c, 400, "Your bag is empty.");
   const pre = await getSettings(c.env.DB);
   if (pre.preorder_enabled && pre.preorder_close_at && now() > pre.preorder_close_at)
@@ -221,13 +222,27 @@ app.post("/orders", async (c) => {
     .bind(...ids)
     .all<{ id: string; name: string; price_sen: number; sizes: string; active: number }>();
   const byId = new Map(prods.map((p) => [p.id, p]));
+  const packs = new Map(pre.packages.map((p) => [p.id, p]));
   const lines = [];
   for (const i of items) {
     const p = byId.get(i.productId);
     if (!p || !p.active) return err(c, 400, "One item in your bag is no longer available.");
-    if (!JSON.parse(p.sizes).includes(i.size)) return err(c, 400, `Size ${i.size} is not available.`);
+    const pack = i.packageId ? packs.get(i.packageId) : undefined;
+    if (i.packageId && !pack) return err(c, 400, "That package is no longer available. Please add it again.");
+    const sizes = i.sizes?.length ? i.sizes : [i.size as string];
+    const pieces = pack?.pieces ?? 1;
+    if (sizes.length !== pieces) return err(c, 400, "Please pick a size for every piece.");
+    const allowed: string[] = JSON.parse(p.sizes);
+    for (const sz of sizes) if (!allowed.includes(sz)) return err(c, 400, `Size ${sz} is not available.`);
     const qty = Math.min(10, Math.max(1, Math.floor(i.qty)));
-    lines.push({ product_id: p.id, name: p.name, size: i.size, qty, price_sen: p.price_sen });
+    lines.push({
+      product_id: p.id,
+      name: pack && pack.pieces > 1 ? `${p.name} · ${pack.name} (${pack.pieces} pcs)` : p.name,
+      size: sizes.join(", "),
+      qty,
+      pieces,
+      price_sen: pack ? pack.price_sen : p.price_sen,
+    });
   }
   const s = await getSettings(c.env.DB);
   const subtotal = lines.reduce((a, l) => a + l.qty * l.price_sen, 0);
@@ -284,8 +299,8 @@ app.post("/orders", async (c) => {
     ),
     ...lines.map((l) =>
       c.env.DB.prepare(
-        "INSERT INTO order_items (order_id, product_id, name, size, qty, price_sen) VALUES (?,?,?,?,?,?)",
-      ).bind(order.id, l.product_id, l.name, l.size, l.qty, l.price_sen),
+        "INSERT INTO order_items (order_id, product_id, name, size, qty, pieces, price_sen) VALUES (?,?,?,?,?,?,?)",
+      ).bind(order.id, l.product_id, l.name, l.size, l.qty, l.pieces, l.price_sen),
     ),
   ];
   await c.env.DB.batch(stmts);
@@ -316,7 +331,7 @@ async function loadOrder(c: C, id: string, token?: string | null) {
   const user = c.get("user");
   const allowed = (token && safeEqual(String(o.token), token)) || (user && (user.is_admin || user.id === o.user_id));
   if (!allowed) return null;
-  const { results: items } = await c.env.DB.prepare("SELECT name, size, qty, price_sen FROM order_items WHERE order_id = ?")
+  const { results: items } = await c.env.DB.prepare("SELECT name, size, qty, pieces, price_sen FROM order_items WHERE order_id = ?")
     .bind(id)
     .all();
   const { token: _t, ...rest } = o;
@@ -431,7 +446,7 @@ app.get("/affiliate/me", async (c) => {
     // Affiliates see their sales, not the buyer's personal details.
     c.env.DB.prepare(
       `SELECT o.number, o.created_at, o.subtotal_sen, o.status, cm.amount_sen AS commission_sen, cm.status AS commission_status,
-        (SELECT SUM(qty) FROM order_items oi WHERE oi.order_id = o.id) AS units
+        (SELECT SUM(qty * pieces) FROM order_items oi WHERE oi.order_id = o.id) AS units
        FROM orders o LEFT JOIN commissions cm ON cm.order_id = o.id
        WHERE o.affiliate_id = ? AND o.status IN ('paid','shipped') ORDER BY o.created_at DESC LIMIT 50`,
     ).bind(aff.id),
@@ -503,7 +518,7 @@ admin.get("/orders", async (c) => {
   if (ids.length) {
     items = (
       await c.env.DB.prepare(
-        `SELECT order_id, name, size, qty, price_sen FROM order_items WHERE order_id IN (${ids.map(() => "?").join(",")})`,
+        `SELECT order_id, name, size, qty, pieces, price_sen FROM order_items WHERE order_id IN (${ids.map(() => "?").join(",")})`,
       )
         .bind(...ids)
         .all<Record<string, unknown>>()
@@ -636,12 +651,26 @@ admin.patch("/affiliates/:id", async (c) => {
 admin.get("/settings", async (c) => c.json({ settings: await getSettings(c.env.DB) }));
 
 admin.patch("/settings", async (c) => {
-  const b = await c.req.json<Record<string, number | string>>();
+  const b = await c.req.json<Record<string, number | string | unknown[]>>();
   const numKeys = ["commission_per_unit_sen", "shipping_sen", "free_shipping_min_sen", "referral_days", "preorder_enabled", "preorder_target", "preorder_close_at"];
   const textKeys = ["preorder_delivery_text"];
   const upsert = (k: string, v: string) =>
     c.env.DB.prepare("INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").bind(k, v);
+  const packStmts: D1PreparedStatement[] = [];
+  if (Array.isArray(b.packages)) {
+    const clean = (b.packages as unknown as { id?: string; name?: string; pieces?: number; price_sen?: number }[])
+      .filter((p) => p && p.name && Number(p.pieces) > 0 && Number(p.price_sen) > 0)
+      .slice(0, 6)
+      .map((p, i) => ({
+        id: String(p.id || p.name).toLowerCase().replace(/[^a-z0-9]+/g, "-") || `pack-${i}`,
+        name: String(p.name).slice(0, 30),
+        pieces: Math.min(20, Math.floor(Number(p.pieces))),
+        price_sen: Math.round(Number(p.price_sen)),
+      }));
+    if (clean.length) packStmts.push(upsert("packages", JSON.stringify(clean)));
+  }
   const stmts = [
+    ...packStmts,
     ...numKeys.filter((k) => typeof b[k] === "number" && (b[k] as number) >= 0).map((k) => upsert(k, String(Math.round(b[k] as number)))),
     ...textKeys.filter((k) => typeof b[k] === "string").map((k) => upsert(k, (b[k] as string).slice(0, 2000))),
   ];

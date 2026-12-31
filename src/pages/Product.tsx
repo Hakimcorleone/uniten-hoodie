@@ -1,9 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { useParams } from "react-router";
-import { Check, ChevronDown, Truck, ShieldCheck, RotateCcw } from "lucide-react";
+import { ChevronDown, Truck, ShieldCheck, RotateCcw } from "lucide-react";
 import { useProduct } from "../lib/useProducts";
-import { useStore } from "../lib/store";
-import SizePicker from "../components/SizePicker";
+import BundleBuilder from "../components/BundleBuilder";
 import { rm } from "../lib/format";
 import { useConfig } from "../lib/useConfig";
 import PreorderBar from "../components/PreorderBar";
@@ -11,13 +10,8 @@ import PreorderBar from "../components/PreorderBar";
 export default function ProductPage() {
   const { slug = "" } = useParams();
   const product = useProduct(slug);
-  const { add } = useStore();
   const pre = useConfig()?.preorder;
   const [img, setImg] = useState(0);
-  const [size, setSize] = useState("");
-  const [qty, setQty] = useState(1);
-  const [added, setAdded] = useState(false);
-  const [needSize, setNeedSize] = useState(false);
 
   useEffect(() => setImg(0), [slug]);
 
@@ -54,32 +48,7 @@ export default function ProductPage() {
 
           {pre && <div className="mt-6"><PreorderBar p={pre} /></div>}
 
-          <div className="mt-8 flex items-center justify-between mb-3">
-            <p className="text-sm font-semibold">Size</p>
-            <p className="text-xs text-neutral-500">Relaxed fit. Size down for a closer fit.</p>
-          </div>
-          <SizePicker sizes={product.sizes} value={size} onChange={(s) => { setSize(s); setNeedSize(false); }} />
-          {needSize && <p className="mt-2 text-sm text-burgundy">Please pick a size first.</p>}
-
-          <div className="mt-6 flex gap-3">
-            <div className="flex items-center border border-black/15 rounded-full bg-white">
-              <button className="px-4 py-3" onClick={() => setQty((q) => Math.max(1, q - 1))}>−</button>
-              <span className="w-6 text-center">{qty}</span>
-              <button className="px-4 py-3" onClick={() => setQty((q) => Math.min(10, q + 1))}>+</button>
-            </div>
-            <button
-              className="btn btn-dark flex-1"
-              disabled={!!pre?.closed}
-              onClick={() => {
-                if (!size) return setNeedSize(true);
-                add(product, size, qty);
-                setAdded(true);
-                setTimeout(() => setAdded(false), 1800);
-              }}
-            >
-              {pre?.closed ? "Pre-order closed" : added ? <><Check size={16} /> Added to bag</> : `${pre ? "Pre-order" : "Add to bag"} · ${rm(product.price_sen * qty)}`}
-            </button>
-          </div>
+          <div className="mt-8"><BundleBuilder product={product} /></div>
 
           <div className="mt-8 grid grid-cols-3 gap-3 text-xs text-neutral-600">
             <div className="card p-4 flex flex-col gap-2"><Truck size={18} className="text-burgundy" />Free delivery over RM200</div>

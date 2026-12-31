@@ -85,14 +85,28 @@ export async function getSettings(db: D1Database) {
     preorder_target: Number(map.preorder_target ?? 500),
     preorder_close_at: Number(map.preorder_close_at ?? 0),
     preorder_delivery_text: map.preorder_delivery_text ?? "",
+    packages: parsePackages(map.packages),
   };
+}
+
+export type Package = { id: string; name: string; pieces: number; price_sen: number };
+
+function parsePackages(raw?: string): Package[] {
+  try {
+    const a = JSON.parse(raw || "[]");
+    if (Array.isArray(a))
+      return a
+        .filter((p) => p && p.id && p.name && p.pieces > 0 && p.price_sen > 0)
+        .map((p) => ({ id: String(p.id), name: String(p.name), pieces: Math.floor(p.pieces), price_sen: Math.round(p.price_sen) }));
+  } catch {}
+  return [];
 }
 
 /** Units in paid or shipped orders. This is the real number shown on the pre-order counter. */
 export async function unitsSold(db: D1Database) {
   const r = await db
     .prepare(
-      "SELECT COALESCE(SUM(oi.qty),0) AS n FROM order_items oi JOIN orders o ON o.id = oi.order_id WHERE o.status IN ('paid','shipped')",
+      "SELECT COALESCE(SUM(oi.qty * oi.pieces),0) AS n FROM order_items oi JOIN orders o ON o.id = oi.order_id WHERE o.status IN ('paid','shipped')",
     )
     .first<{ n: number }>();
   return r?.n ?? 0;
@@ -133,7 +147,7 @@ export async function markOrderPaid(db: D1Database, orderId: string, ref: string
     .run();
   if (!res.meta.changes) return false;
   const order = await db
-    .prepare("SELECT o.id, o.affiliate_id, (SELECT COALESCE(SUM(qty),0) FROM order_items WHERE order_id = o.id) AS units FROM orders o WHERE o.id=?")
+    .prepare("SELECT o.id, o.affiliate_id, (SELECT COALESCE(SUM(qty * pieces),0) FROM order_items WHERE order_id = o.id) AS units FROM orders o WHERE o.id=?")
     .bind(orderId)
     .first<{ id: string; affiliate_id: string | null; units: number }>();
   if (order?.affiliate_id) {

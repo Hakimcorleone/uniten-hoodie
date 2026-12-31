@@ -36,23 +36,23 @@ export default function BagDrawer() {
         <div className="flex-1 overflow-y-auto px-6 py-4">
           {cart.length === 0 && <p className="text-neutral-500 py-16 text-center">Your bag is empty.</p>}
           {cart.map((l) => (
-            <div key={l.productId + l.size} className="flex gap-4 py-4 border-b border-black/5">
+            <div key={l.key} className="flex gap-4 py-4 border-b border-black/5">
               <div className="w-24 h-24 rounded-xl bg-[#ece4d6] grid place-items-center overflow-hidden shrink-0">
                 <img src={l.image} alt="" className="w-full h-full object-contain p-1" />
               </div>
               <div className="flex-1 min-w-0">
                 <div className="flex justify-between gap-2">
-                  <p className="font-medium leading-tight">{l.name}</p>
+                  <p className="font-medium leading-tight">{l.name}{l.pieces > 1 && <span className="block text-sm text-burgundy">{l.packageName} · {l.pieces} pcs</span>}</p>
                   <p className="font-medium">{rm(l.price_sen * l.qty)}</p>
                 </div>
-                <p className="text-sm text-neutral-500 mt-0.5">Size {l.size}</p>
+                <p className="text-sm text-neutral-500 mt-0.5">Size {l.sizes.join(", ")}</p>
                 <div className="mt-3 flex items-center justify-between">
                   <div className="flex items-center border border-black/10 rounded-full">
-                    <button className="p-2" onClick={() => setQty(l.productId, l.size, l.qty - 1)} aria-label="Less"><Minus size={14} /></button>
+                    <button className="p-2" onClick={() => setQty(l.key, l.qty - 1)} aria-label="Less"><Minus size={14} /></button>
                     <span className="w-6 text-center text-sm">{l.qty}</span>
-                    <button className="p-2" onClick={() => setQty(l.productId, l.size, l.qty + 1)} aria-label="More"><Plus size={14} /></button>
+                    <button className="p-2" onClick={() => setQty(l.key, l.qty + 1)} aria-label="More"><Plus size={14} /></button>
                   </div>
-                  <button className="text-sm text-neutral-500 underline" onClick={() => remove(l.productId, l.size)}>Remove</button>
+                  <button className="text-sm text-neutral-500 underline" onClick={() => remove(l.key)}>Remove</button>
                 </div>
               </div>
             </div>

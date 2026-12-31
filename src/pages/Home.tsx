@@ -1,11 +1,10 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef } from "react";
 import { Link } from "react-router";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { ArrowRight, ArrowDown, Check } from "lucide-react";
+import { ArrowRight, ArrowDown } from "lucide-react";
 import { useProduct } from "../lib/useProducts";
-import { useStore } from "../lib/store";
-import SizePicker from "../components/SizePicker";
+import BundleBuilder from "../components/BundleBuilder";
 import { rm } from "../lib/format";
 import { useConfig, closeDate } from "../lib/useConfig";
 import PreorderBar from "../components/PreorderBar";
@@ -344,9 +343,6 @@ export default function Home() {
 }
 
 function BuyBlock({ product, pre }: { product: NonNullable<ReturnType<typeof useProduct>>; pre?: import("../lib/useConfig").Preorder | null }) {
-  const { add } = useStore();
-  const [size, setSize] = useState("M");
-  const [added, setAdded] = useState(false);
   return (
     <section className="buy bg-ivory py-24 md:py-32 overflow-hidden">
       <div className="mx-auto max-w-7xl px-5 md:px-8 grid md:grid-cols-2 gap-10 items-center">
@@ -363,22 +359,7 @@ function BuyBlock({ product, pre }: { product: NonNullable<ReturnType<typeof use
           </div>
           <p className="mt-5 text-neutral-700 max-w-md">{product.description}</p>
           {pre && <div className="mt-6 max-w-md"><PreorderBar p={pre} /></div>}
-          <p className="mt-8 mb-3 text-sm font-semibold">Pick your size</p>
-          <SizePicker sizes={product.sizes} value={size} onChange={setSize} />
-          <div className="mt-6 flex flex-wrap gap-3">
-            <button
-              className="btn btn-dark min-w-48"
-              disabled={!!pre?.closed}
-              onClick={() => {
-                add(product, size);
-                setAdded(true);
-                setTimeout(() => setAdded(false), 1800);
-              }}
-            >
-              {pre?.closed ? "Pre-order closed" : added ? <><Check size={16} /> Added</> : pre ? "Pre-order now" : "Add to bag"}
-            </button>
-            <Link to={`/product/${product.slug}`} className="btn btn-ghost text-burgundy-900">Full details</Link>
-          </div>
+          <div className="mt-8 max-w-xl"><BundleBuilder product={product} /></div>
           <p className="mt-5 text-xs text-neutral-500">Free delivery over RM200. Pay with FPX online banking or card.</p>
         </div>
       </div>

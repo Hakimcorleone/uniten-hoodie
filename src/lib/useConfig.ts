@@ -2,7 +2,9 @@ import { useEffect, useState } from "react";
 import { api } from "./api";
 
 export type Preorder = { target: number; sold: number; close_at: number; delivery_text: string; closed: boolean };
-export type Config = { paymentMode: string; shipping_sen: number; free_shipping_min_sen: number; commission_per_unit_sen: number; preorder: Preorder | null };
+import type { Pack } from "./store";
+export type Config = {
+  packages: Pack[]; paymentMode: string; shipping_sen: number; free_shipping_min_sen: number; commission_per_unit_sen: number; preorder: Preorder | null };
 
 let cache: Config | null = null;
 

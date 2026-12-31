@@ -1,14 +1,27 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { api, type Product } from "./api";
 
-export type CartLine = { productId: string; slug: string; name: string; image: string; size: string; qty: number; price_sen: number };
+export type Pack = { id: string; name: string; pieces: number; price_sen: number };
+export type CartLine = {
+  key: string;
+  productId: string;
+  slug: string;
+  name: string;
+  image: string;
+  packageId?: string;
+  packageName?: string;
+  pieces: number;
+  sizes: string[];
+  qty: number;
+  price_sen: number;
+};
 type Me = { user: { id: string; email: string; name: string; phone: string | null; is_admin: boolean } | null; affiliate: { id: string; code: string; status: string } | null };
 
 type Store = {
   cart: CartLine[];
-  add: (p: Product, size: string, qty?: number) => void;
-  setQty: (productId: string, size: string, qty: number) => void;
-  remove: (productId: string, size: string) => void;
+  add: (p: Product, pack: Pack | null, sizes: string[], qty?: number) => void;
+  setQty: (key: string, qty: number) => void;
+  remove: (key: string) => void;
   clear: () => void;
   count: number;
   subtotal: number;
@@ -20,7 +33,7 @@ type Store = {
 };
 
 const Ctx = createContext<Store | null>(null);
-const KEY = "uh_cart_v1";
+const KEY = "uh_cart_v2";
 
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [cart, setCart] = useState<CartLine[]>(() => {
@@ -47,27 +60,39 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     refreshMe();
   }, [refreshMe]);
 
-  const add = useCallback((p: Product, size: string, qty = 1) => {
+  const add = useCallback((p: Product, pack: Pack | null, sizes: string[], qty = 1) => {
+    const key = [p.id, pack?.id || "single", ...sizes].join("|");
     setCart((c) => {
-      const i = c.findIndex((l) => l.productId === p.id && l.size === size);
+      const i = c.findIndex((l) => l.key === key);
       if (i >= 0) {
         const n = [...c];
         n[i] = { ...n[i], qty: Math.min(10, n[i].qty + qty) };
         return n;
       }
-      return [...c, { productId: p.id, slug: p.slug, name: p.name, image: p.images[0], size, qty, price_sen: p.price_sen }];
+      return [
+        ...c,
+        {
+          key,
+          productId: p.id,
+          slug: p.slug,
+          name: p.name,
+          image: p.images[0],
+          packageId: pack?.id,
+          packageName: pack?.name,
+          pieces: pack?.pieces ?? 1,
+          sizes,
+          qty,
+          price_sen: pack?.price_sen ?? p.price_sen,
+        },
+      ];
     });
     setBagOpen(true);
   }, []);
   const setQty = useCallback(
-    (productId: string, size: string, qty: number) =>
-      setCart((c) => c.map((l) => (l.productId === productId && l.size === size ? { ...l, qty: Math.max(1, Math.min(10, qty)) } : l))),
+    (key: string, qty: number) => setCart((c) => c.map((l) => (l.key === key ? { ...l, qty: Math.max(1, Math.min(10, qty)) } : l))),
     [],
   );
-  const remove = useCallback(
-    (productId: string, size: string) => setCart((c) => c.filter((l) => !(l.productId === productId && l.size === size))),
-    [],
-  );
+  const remove = useCallback((key: string) => setCart((c) => c.filter((l) => l.key !== key)), []);
   const clear = useCallback(() => setCart([]), []);
 
   const value = useMemo(
@@ -77,7 +102,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       setQty,
       remove,
       clear,
-      count: cart.reduce((a, l) => a + l.qty, 0),
+      count: cart.reduce((a, l) => a + l.qty * l.pieces, 0),
       subtotal: cart.reduce((a, l) => a + l.qty * l.price_sen, 0),
       bagOpen,
       setBagOpen,

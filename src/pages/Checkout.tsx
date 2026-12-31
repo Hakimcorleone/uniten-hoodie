@@ -33,7 +33,7 @@ export default function Checkout() {
     try {
       const r = await api<{ redirectUrl: string }>("/orders", {
         method: "POST",
-        json: { items: cart.map((l) => ({ productId: l.productId, size: l.size, qty: l.qty })), customer: f },
+        json: { items: cart.map((l) => ({ productId: l.productId, packageId: l.packageId, sizes: l.sizes, qty: l.qty })), customer: f },
       });
       window.location.href = r.redirectUrl;
     } catch (err) {
@@ -87,12 +87,12 @@ export default function Checkout() {
           <p className="font-semibold text-lg">Order summary</p>
           <div className="mt-4 divide-y divide-black/5">
             {cart.map((l) => (
-              <div key={l.productId + l.size} className="flex gap-3 py-3">
+              <div key={l.key} className="flex gap-3 py-3">
                 <div className="relative w-16 h-16 rounded-xl bg-[#ece4d6] shrink-0">
                   <img src={l.image} alt="" className="w-full h-full object-contain p-1" />
                   <span className="absolute -top-2 -right-2 w-5 h-5 rounded-full bg-burgundy text-ivory text-[11px] grid place-items-center">{l.qty}</span>
                 </div>
-                <div className="flex-1 text-sm"><p className="font-medium">{l.name}</p><p className="text-neutral-500">Size {l.size}</p></div>
+                <div className="flex-1 text-sm"><p className="font-medium">{l.name}{l.pieces > 1 ? ` · ${l.packageName}` : ""}</p><p className="text-neutral-500">Size {l.sizes.join(", ")}</p></div>
                 <p className="text-sm font-medium">{rm(l.qty * l.price_sen)}</p>
               </div>
             ))}

@@ -15,9 +15,9 @@ import { useTheme, setTheme, THEME_IMG, THEME_COLOUR, type Theme } from "../lib/
 const DETAILS = [
   { x: 0.5, y: 0.5, s: 1, n: "00", t: "The Varsity Hoodie", d: "One hoodie. Done properly." },
   { x: 0.5, y: 0.45, s: 2.3, n: "01", t: "Ivory arch", d: "Solid ivory UNITEN wordmark, 30 cm wide, 9 cm tall. Embroidery or appliqué." },
-  { x: 0.5, y: 0.17, s: 2.3, n: "02", t: "Lined hood", d: "Deep double-layer hood that keeps its shape." },
-  { x: 0.5, y: 0.73, s: 2.3, n: "03", t: "Kangaroo pocket", d: "Roomy front pocket for your phone, keys and student card." },
-  { x: 0.16, y: 0.83, s: 2.8, n: "04", t: "Ribbed cuffs", d: "Firm rib at the cuffs and hem. Holds its shape wash after wash." },
+  { x: 0.5, y: 0.2, s: 2.3, n: "02", t: "Lined hood", d: "Deep double-layer hood with colour-matched drawstrings." },
+  { x: 0.5, y: 0.76, s: 2.3, n: "03", t: "Kangaroo pocket", d: "Roomy front pocket for your phone, keys and student card." },
+  { x: 0.15, y: 0.87, s: 2.8, n: "04", t: "Ribbed cuffs", d: "Firm rib at the cuffs and hem. Holds its shape wash after wash." },
 ];
 
 const CAMPUS = [
